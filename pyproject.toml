@@ -1,0 +1,56 @@
+[project]
+name = "home-assistant-cycling-gear-advisor"
+version = "0.1.0"
+description = "Home Assistant integration that recommends which of your own cycling gear to wear or carry for your next rides"
+readme = "README.md"
+requires-python = ">=3.14.2"
+license = "MIT"
+authors = [
+  { name = "Dennis Irrgang", email = "d@irrgang.dev" },
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.14",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=9.0.0",
+  "pytest-cov>=6.0.0",
+  "pytest-homeassistant-custom-component>=0.13.375",
+  "ruff>=0.17.0",
+  "mypy>=1.18.0",
+  "types-PyYAML>=6.0.12",
+]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.run]
+branch = true
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["B", "C4", "E", "F", "I", "PT", "RUF", "SIM", "UP"]
+# Texts intentionally use typographic characters (en dash, minus sign, quotes).
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["custom_components"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.14"
+files = ["custom_components/cycling_gear_advisor"]
+strict = true
+warn_unreachable = true
