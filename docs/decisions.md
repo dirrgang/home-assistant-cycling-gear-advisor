@@ -42,8 +42,9 @@ No code was taken from these projects.
 
 ## ADR-004 · Coordinator with event-driven refresh and no update listener
 
-- **Decision:** A `DataUpdateCoordinator` (15 min interval) also refreshes on weather
-  condition/precipitation-type state changes, at the end of the next ride, on
+- **Decision:** A `DataUpdateCoordinator` (15 min interval, 2 min while no forecast is
+  available) also refreshes on weather condition/precipitation-type state changes,
+  once after Home Assistant has started, at the end of the next ride, on
   departure time changes and on `config_entry_changed` signals that actually change
   options or subentries. It reads options and subentries on every refresh, so option
   and gear changes need no reload. The entry registers **no update listener**:
