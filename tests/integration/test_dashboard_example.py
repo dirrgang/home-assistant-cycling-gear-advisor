@@ -110,3 +110,17 @@ async def test_card_with_unavailable_weather(hass: HomeAssistant, weather: FakeW
     _clean(html)
     assert "Weather service unavailable" in html
     assert "No additional gear needed." not in html
+
+
+async def test_documented_templates_render(hass: HomeAssistant, weather: FakeWeather) -> None:
+    """The template examples in docs/entities.md work."""
+    weather.set_forecast(START, temperature=12.0)
+    for slot in weather.hours:
+        if datetime.fromisoformat(slot["datetime"]).astimezone(TZ).hour == 17:
+            slot.update(native_precipitation=2.0, precipitation_probability=90)
+    await _setup(hass)
+    docs = (EXAMPLE.parents[1] / "docs" / "entities.md").read_text(encoding="utf-8")
+    block = docs.split("```jinja\n", 1)[1].split("```", 1)[0]
+    result = Template(block, hass).async_render(strict=True, parse_result=False)
+    assert "Rain jacket, Rain trousers, Shoe covers" in result
+    assert result.strip().endswith("False")

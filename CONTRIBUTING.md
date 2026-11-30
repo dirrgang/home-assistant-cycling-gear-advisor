@@ -1,0 +1,32 @@
+# Contributing
+
+1. Install [mise](https://mise.jdx.dev/) and run `mise run setup` in a Linux or WSL
+   checkout (Home Assistant's test harness does not run on native Windows).
+2. Make focused changes with type annotations; keep the engine free of Home Assistant
+   imports.
+3. Run `mise run check` (Ruff, strict mypy, pytest with coverage). `mise run fix`
+   applies formatting. `mise run hassfest` validates the integration with Docker.
+4. Add tests for behaviour changes and update the documentation in `docs/`.
+
+## Tests
+
+- `tests/engine/` – pure Python, synthetic scenarios (`tests/engine/scenario.py`).
+- `tests/integration/` – config entries, flows, entities and the dashboard example
+  against Home Assistant (`pytest-homeassistant-custom-component`) with a fake weather
+  entity and a frozen clock.
+- `tests/differential/` – compares with the reference Jinja implementation; see
+  [docs/parity.md](docs/parity.md).
+
+The pinned test harness may lag behind the newest Home Assistant release; the version
+in `uv.lock` is the tested one.
+
+## Privacy
+
+Tests and issues use synthetic data only. Do not commit or post locations, routes,
+personal weather history, entity ids of a real installation, tokens or unreviewed
+diagnostics.
+
+## Releases
+
+Bump `version` in `pyproject.toml` and `manifest.json` together (a test checks this),
+tag `vX.Y.Z` and publish a GitHub release; the Marketplace/HACS reads the release tag.
