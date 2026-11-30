@@ -322,7 +322,9 @@ def import_document(document: Any) -> ImportedDocument:
         if not isinstance(raw, Mapping):
             raise ConfigError("invalid_import", "inventory entries must be mappings")
         items.append(gear_item_from_dict(raw))
-    rules_raw = document.get("rules") or {}
+    rules_raw = document.get("rules")
+    if rules_raw is None:
+        rules_raw = {}
     if not isinstance(rules_raw, Mapping):
         raise ConfigError("invalid_import", "rules must be a mapping")
     schedule_raw = document.get("schedule")

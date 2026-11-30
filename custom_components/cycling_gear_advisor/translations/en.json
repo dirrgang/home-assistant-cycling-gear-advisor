@@ -1,0 +1,386 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Weather source",
+        "description": "Cycling Gear Advisor recommends which of your own gear to wear or carry for your rides. Choose a weather entity that provides an hourly forecast.",
+        "data": {
+          "name": "Name",
+          "weather_entity": "Weather entity",
+          "wind_gust_entity": "Wind gust sensor (optional)",
+          "precipitation_type_entity": "Precipitation type sensor (optional)"
+        },
+        "data_description": {
+          "name": "Name of this advisor, e.g. the rider or the route.",
+          "weather_entity": "Must support hourly forecasts. Current values and the hourly forecast are read from it.",
+          "wind_gust_entity": "Current wind gusts if the weather entity does not provide them.",
+          "precipitation_type_entity": "Current precipitation type such as rain, snow or none (e.g. from Tomorrow.io)."
+        }
+      },
+      "ride": {
+        "title": "Commute",
+        "description": "Departure times can be changed later at any time with the departure time entities. {detail}",
+        "data": {
+          "outbound_time": "Outbound departure",
+          "return_time": "Return departure",
+          "ride_duration_min": "Ride duration",
+          "commute_days": "Commute days"
+        },
+        "data_description": {
+          "ride_duration_min": "The forecast hours that overlap a ride are evaluated."
+        }
+      },
+      "profile": {
+        "title": "Starter inventory",
+        "description": "Start with an example inventory and adjust it afterwards, or start empty and add your own gear items.",
+        "data": {
+          "profile": "Starter profile"
+        }
+      },
+      "reconfigure": {
+        "title": "Weather source",
+        "data": {
+          "weather_entity": "Weather entity",
+          "wind_gust_entity": "Wind gust sensor (optional)",
+          "precipitation_type_entity": "Precipitation type sensor (optional)"
+        },
+        "data_description": {
+          "weather_entity": "Must support hourly forecasts."
+        }
+      }
+    },
+    "error": {
+      "entity_not_found": "Entity not found.",
+      "no_hourly_forecast": "This weather entity does not provide an hourly forecast.",
+      "invalid_duration": "Invalid ride duration.",
+      "invalid_days": "Select at least one commute day."
+    },
+    "abort": {
+      "reconfigure_successful": "The weather source has been updated."
+    }
+  },
+  "config_subentries": {
+    "gear_item": {
+      "entry_type": "Gear item",
+      "initiate_flow": {
+        "user": "Add gear item",
+        "reconfigure": "Edit gear item"
+      },
+      "step": {
+        "user": {
+          "title": "Add gear item",
+          "description": "Describe one piece of your own gear and when it should be worn. Temperature zones apply when above < temperature ≤ up to; leave a bound empty for an open range. {detail}",
+          "data": {
+            "name": "Name",
+            "short_name": "Short name",
+            "icon": "Icon",
+            "region": "Body region",
+            "enabled": "Enabled",
+            "note": "Note while recommended"
+          },
+          "data_description": {
+            "short_name": "Used in reasons and compact views.",
+            "note": "Shown as a comfort hint while the item is recommended."
+          },
+          "sections": {
+            "temperature": {
+              "name": "Temperature",
+              "description": "Levels by temperature (°C). On a shared boundary the colder zone applies.",
+              "data": {
+                "zones": "Temperature zones"
+              }
+            },
+            "precipitation": {
+              "name": "Precipitation",
+              "description": "Levels by hourly precipitation class. If precipitation is only possible, levels are weakened by one step.",
+              "data": {
+                "drizzle": "Drizzle",
+                "light": "Light rain",
+                "moderate": "Moderate rain",
+                "heavy": "Heavy rain",
+                "wet_road": "Wet road (estimate)"
+              },
+              "data_description": {
+                "wet_road": "Level when the road is probably still wet from recent precipitation but no rain is expected."
+              }
+            },
+            "alternative": {
+              "name": "Alternatives",
+              "description": "Items with the same group replace each other (e.g. different gloves). At most one item per group is recommended: the warmest one that applies.",
+              "data": {
+                "group": "Alternative group",
+                "warmth": "Warmth within the group"
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Edit gear item",
+          "description": "Temperature zones apply when above < temperature ≤ up to; leave a bound empty for an open range. {detail}",
+          "data": {
+            "name": "Name",
+            "short_name": "Short name",
+            "icon": "Icon",
+            "region": "Body region",
+            "enabled": "Enabled",
+            "note": "Note while recommended"
+          },
+          "data_description": {
+            "short_name": "Used in reasons and compact views.",
+            "note": "Shown as a comfort hint while the item is recommended."
+          },
+          "sections": {
+            "temperature": {
+              "name": "Temperature",
+              "description": "Levels by temperature (°C). On a shared boundary the colder zone applies.",
+              "data": {
+                "zones": "Temperature zones"
+              }
+            },
+            "precipitation": {
+              "name": "Precipitation",
+              "description": "Levels by hourly precipitation class. If precipitation is only possible, levels are weakened by one step.",
+              "data": {
+                "drizzle": "Drizzle",
+                "light": "Light rain",
+                "moderate": "Moderate rain",
+                "heavy": "Heavy rain",
+                "wet_road": "Wet road (estimate)"
+              },
+              "data_description": {
+                "wet_road": "Level when the road is probably still wet from recent precipitation but no rain is expected."
+              }
+            },
+            "alternative": {
+              "name": "Alternatives",
+              "description": "Items with the same group replace each other (e.g. different gloves). At most one item per group is recommended: the warmest one that applies.",
+              "data": {
+                "group": "Alternative group",
+                "warmth": "Warmth within the group"
+              }
+            }
+          }
+        }
+      },
+      "error": {
+        "invalid_id": "The name cannot be turned into a valid id.",
+        "invalid_region": "Invalid body region.",
+        "invalid_level": "Invalid level.",
+        "invalid_number": "Invalid number.",
+        "invalid_zone": "Invalid temperature zone: \"above\" must be lower than \"up to\".",
+        "invalid_text": "Invalid text.",
+        "missing_name": "A name is required.",
+        "text_too_long": "Text too long."
+      },
+      "abort": {
+        "reconfigure_successful": "The gear item has been updated."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Cycling Gear Advisor options",
+        "description": "Gear items are managed as entries of this integration (\"Add gear item\"). Departure times are changed with the departure time entities.",
+        "menu_options": {
+          "ride": "Ride duration and commute days",
+          "rules": "Rule thresholds",
+          "export_document": "Export configuration (YAML)",
+          "import_document": "Import configuration (YAML)"
+        }
+      },
+      "ride": {
+        "title": "Ride duration and commute days",
+        "description": "{detail}",
+        "data": {
+          "ride_duration_min": "Ride duration",
+          "commute_days": "Commute days"
+        }
+      },
+      "rules": {
+        "title": "Rule thresholds",
+        "description": "Calibrate the rules to your own experience. Units: °C, km/h, mm/h, %. {detail}",
+        "sections": {
+          "precipitation": {
+            "name": "Precipitation",
+            "description": "Lower bounds of the hourly precipitation classes and probability thresholds.",
+            "data": {
+              "drizzle_mm_h": "Drizzle from",
+              "light_mm_h": "Light rain from",
+              "moderate_mm_h": "Moderate rain from",
+              "heavy_mm_h": "Heavy rain from",
+              "likely_probability": "Expected from probability",
+              "possible_probability": "Possible from probability"
+            }
+          },
+          "wind": {
+            "name": "Wind",
+            "description": "From the wind threshold, the decision temperature of wind-sensitive body regions is lowered by the correction. No wind chill is applied on top: the temperature zones already include the airflow of riding.",
+            "data": {
+              "threshold_kmh": "Wind threshold",
+              "correction_k": "Temperature correction",
+              "regions": "Wind-sensitive body regions",
+              "gust_warning_kmh": "Gust warning from",
+              "warning_kmh": "Mean wind warning from"
+            }
+          },
+          "road": {
+            "name": "Road and safety",
+            "description": "Estimates for wet roads, ice and wet gloves.",
+            "data": {
+              "wet_road_hours": "Road wet after precipitation for",
+              "ice_max_temperature_c": "Ice hint up to",
+              "ice_humidity_min": "Humidity counting as moist (at or below 0 °C)",
+              "wet_gloves_max_temperature_c": "Wet gloves hint up to"
+            }
+          },
+          "data": {
+            "name": "Data quality",
+            "description": "Current weather values older than this are ignored and the recommendation is marked as uncertain.",
+            "data": {
+              "max_age_min": "Maximum age of current values"
+            }
+          }
+        }
+      },
+      "export_document": {
+        "title": "Export configuration",
+        "description": "Copy this document to back up or share your schedule settings, rules and gear inventory. Departure times are not included. Submitting does not change anything.",
+        "data": {
+          "document": "Configuration"
+        }
+      },
+      "import_document": {
+        "title": "Import configuration",
+        "description": "Paste a document from \"Export configuration\". It replaces ride duration, commute days, rules and all gear items. {detail}",
+        "data": {
+          "document": "Configuration"
+        }
+      }
+    },
+    "error": {
+      "invalid_duration": "Invalid ride duration.",
+      "invalid_days": "Select at least one commute day.",
+      "invalid_number": "A value is out of range.",
+      "invalid_thresholds": "Thresholds are inconsistent: precipitation classes must increase and \"possible\" must not exceed \"expected\".",
+      "invalid_region": "Invalid body region.",
+      "invalid_yaml": "The document is not valid YAML or JSON.",
+      "invalid_import": "The document is not a valid configuration.",
+      "invalid_id": "Invalid gear item id.",
+      "invalid_level": "Invalid level.",
+      "invalid_zone": "Invalid temperature zone.",
+      "invalid_text": "Invalid text.",
+      "missing_name": "A gear item has no name.",
+      "text_too_long": "A text is too long.",
+      "duplicate_id": "Two gear items have the same id."
+    }
+  },
+  "selector": {
+    "weekday": {
+      "options": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "7": "Sunday"
+      }
+    },
+    "profile": {
+      "options": {
+        "commuter": "Commuter on everyday clothes (gloves, head, rain gear, covers)",
+        "empty": "Empty – add my own gear"
+      }
+    },
+    "level": {
+      "options": {
+        "none": "Not needed",
+        "optional": "Optional",
+        "recommended": "Recommended"
+      }
+    },
+    "region": {
+      "options": {
+        "hands": "Hands",
+        "head_neck": "Head and neck",
+        "torso": "Torso",
+        "legs": "Legs",
+        "feet": "Feet",
+        "other": "Other"
+      }
+    },
+    "temperature_zone": {
+      "fields": {
+        "level": "Level",
+        "above": "Above (°C)",
+        "up_to": "Up to (°C)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "recommendation_now": {
+        "name": "Recommendation now",
+        "state_attributes": {
+          "status": {
+            "name": "Status",
+            "state": {
+              "ok": "OK",
+              "uncertain": "Uncertain",
+              "no_data": "No weather data",
+              "no_forecast": "No forecast",
+              "no_time": "No departure time"
+            }
+          }
+        }
+      },
+      "recommendation_outbound": {
+        "name": "Recommendation outbound",
+        "state_attributes": {
+          "status": {
+            "name": "Status",
+            "state": {
+              "ok": "OK",
+              "uncertain": "Uncertain",
+              "no_data": "No weather data",
+              "no_forecast": "No forecast",
+              "no_time": "No departure time"
+            }
+          }
+        }
+      },
+      "recommendation_return": {
+        "name": "Recommendation return",
+        "state_attributes": {
+          "status": {
+            "name": "Status",
+            "state": {
+              "ok": "OK",
+              "uncertain": "Uncertain",
+              "no_data": "No weather data",
+              "no_forecast": "No forecast",
+              "no_time": "No departure time"
+            }
+          }
+        }
+      },
+      "last_precipitation": {
+        "name": "Last observed precipitation"
+      }
+    },
+    "time": {
+      "outbound_departure": {
+        "name": "Outbound departure"
+      },
+      "return_departure": {
+        "name": "Return departure"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_configuration": {
+      "message": "Invalid configuration: {error}"
+    }
+  }
+}

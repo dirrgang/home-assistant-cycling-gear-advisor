@@ -1,0 +1,386 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Wetterquelle",
+        "description": "Cycling Gear Advisor empfiehlt, welche deiner eigenen Ausrüstung du für deine Fahrten tragen oder mitnehmen solltest. Wähle eine Wetterentität mit stündlicher Vorhersage.",
+        "data": {
+          "name": "Name",
+          "weather_entity": "Wetterentität",
+          "wind_gust_entity": "Windböen-Sensor (optional)",
+          "precipitation_type_entity": "Niederschlagsart-Sensor (optional)"
+        },
+        "data_description": {
+          "name": "Name dieses Beraters, z. B. die Person oder die Strecke.",
+          "weather_entity": "Muss stündliche Vorhersagen unterstützen. Aktuelle Werte und die stündliche Vorhersage werden daraus gelesen.",
+          "wind_gust_entity": "Aktuelle Windböen, falls die Wetterentität keine liefert.",
+          "precipitation_type_entity": "Aktuelle Niederschlagsart wie Regen, Schnee oder keine (z. B. von Tomorrow.io)."
+        }
+      },
+      "ride": {
+        "title": "Arbeitsweg",
+        "description": "Die Abfahrtszeiten lassen sich später jederzeit über die Abfahrtszeit-Entitäten ändern. {detail}",
+        "data": {
+          "outbound_time": "Abfahrt Hinfahrt",
+          "return_time": "Abfahrt Rückfahrt",
+          "ride_duration_min": "Fahrtdauer",
+          "commute_days": "Pendeltage"
+        },
+        "data_description": {
+          "ride_duration_min": "Ausgewertet werden die Vorhersagestunden, die eine Fahrt überdecken."
+        }
+      },
+      "profile": {
+        "title": "Startausrüstung",
+        "description": "Beginne mit einem Beispielinventar und passe es danach an oder starte leer und lege deine eigene Ausrüstung an.",
+        "data": {
+          "profile": "Starterprofil"
+        }
+      },
+      "reconfigure": {
+        "title": "Wetterquelle",
+        "data": {
+          "weather_entity": "Wetterentität",
+          "wind_gust_entity": "Windböen-Sensor (optional)",
+          "precipitation_type_entity": "Niederschlagsart-Sensor (optional)"
+        },
+        "data_description": {
+          "weather_entity": "Muss stündliche Vorhersagen unterstützen."
+        }
+      }
+    },
+    "error": {
+      "entity_not_found": "Entität nicht gefunden.",
+      "no_hourly_forecast": "Diese Wetterentität liefert keine stündliche Vorhersage.",
+      "invalid_duration": "Ungültige Fahrtdauer.",
+      "invalid_days": "Wähle mindestens einen Pendeltag."
+    },
+    "abort": {
+      "reconfigure_successful": "Die Wetterquelle wurde geändert."
+    }
+  },
+  "config_subentries": {
+    "gear_item": {
+      "entry_type": "Ausrüstungsgegenstand",
+      "initiate_flow": {
+        "user": "Ausrüstung hinzufügen",
+        "reconfigure": "Ausrüstung bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "Ausrüstung hinzufügen",
+          "description": "Beschreibe einen Gegenstand deiner eigenen Ausrüstung und wann er getragen werden soll. Temperaturzonen gelten für über < Temperatur ≤ bis; eine leere Grenze ist offen. {detail}",
+          "data": {
+            "name": "Name",
+            "short_name": "Kurzname",
+            "icon": "Symbol",
+            "region": "Körperregion",
+            "enabled": "Aktiv",
+            "note": "Hinweis, solange empfohlen"
+          },
+          "data_description": {
+            "short_name": "Wird in Begründungen und kompakten Ansichten verwendet.",
+            "note": "Erscheint als Komforthinweis, solange der Gegenstand empfohlen ist."
+          },
+          "sections": {
+            "temperature": {
+              "name": "Temperatur",
+              "description": "Stufen nach Temperatur (°C). An einer gemeinsamen Grenze gilt die kältere Zone.",
+              "data": {
+                "zones": "Temperaturzonen"
+              }
+            },
+            "precipitation": {
+              "name": "Niederschlag",
+              "description": "Stufen je stündlicher Niederschlagsklasse. Ist Niederschlag nur möglich, sinkt die Stufe um eins.",
+              "data": {
+                "drizzle": "Nieselregen",
+                "light": "Leichter Regen",
+                "moderate": "Mäßiger Regen",
+                "heavy": "Starkregen",
+                "wet_road": "Nasse Fahrbahn (Schätzung)"
+              },
+              "data_description": {
+                "wet_road": "Stufe, wenn die Fahrbahn vom letzten Niederschlag vermutlich noch nass ist, aber kein Regen erwartet wird."
+              }
+            },
+            "alternative": {
+              "name": "Alternativen",
+              "description": "Gegenstände derselben Gruppe ersetzen einander (z. B. verschiedene Handschuhe). Je Gruppe wird höchstens einer empfohlen: der wärmste zutreffende.",
+              "data": {
+                "group": "Alternativgruppe",
+                "warmth": "Wärme innerhalb der Gruppe"
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Ausrüstung bearbeiten",
+          "description": "Temperaturzonen gelten für über < Temperatur ≤ bis; eine leere Grenze ist offen. {detail}",
+          "data": {
+            "name": "Name",
+            "short_name": "Kurzname",
+            "icon": "Symbol",
+            "region": "Körperregion",
+            "enabled": "Aktiv",
+            "note": "Hinweis, solange empfohlen"
+          },
+          "data_description": {
+            "short_name": "Wird in Begründungen und kompakten Ansichten verwendet.",
+            "note": "Erscheint als Komforthinweis, solange der Gegenstand empfohlen ist."
+          },
+          "sections": {
+            "temperature": {
+              "name": "Temperatur",
+              "description": "Stufen nach Temperatur (°C). An einer gemeinsamen Grenze gilt die kältere Zone.",
+              "data": {
+                "zones": "Temperaturzonen"
+              }
+            },
+            "precipitation": {
+              "name": "Niederschlag",
+              "description": "Stufen je stündlicher Niederschlagsklasse. Ist Niederschlag nur möglich, sinkt die Stufe um eins.",
+              "data": {
+                "drizzle": "Nieselregen",
+                "light": "Leichter Regen",
+                "moderate": "Mäßiger Regen",
+                "heavy": "Starkregen",
+                "wet_road": "Nasse Fahrbahn (Schätzung)"
+              },
+              "data_description": {
+                "wet_road": "Stufe, wenn die Fahrbahn vom letzten Niederschlag vermutlich noch nass ist, aber kein Regen erwartet wird."
+              }
+            },
+            "alternative": {
+              "name": "Alternativen",
+              "description": "Gegenstände derselben Gruppe ersetzen einander (z. B. verschiedene Handschuhe). Je Gruppe wird höchstens einer empfohlen: der wärmste zutreffende.",
+              "data": {
+                "group": "Alternativgruppe",
+                "warmth": "Wärme innerhalb der Gruppe"
+              }
+            }
+          }
+        }
+      },
+      "error": {
+        "invalid_id": "Aus dem Namen lässt sich keine gültige ID bilden.",
+        "invalid_region": "Ungültige Körperregion.",
+        "invalid_level": "Ungültige Stufe.",
+        "invalid_number": "Ungültige Zahl.",
+        "invalid_zone": "Ungültige Temperaturzone: „über“ muss kleiner als „bis“ sein.",
+        "invalid_text": "Ungültiger Text.",
+        "missing_name": "Ein Name ist erforderlich.",
+        "text_too_long": "Text zu lang."
+      },
+      "abort": {
+        "reconfigure_successful": "Der Ausrüstungsgegenstand wurde geändert."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen von Cycling Gear Advisor",
+        "description": "Ausrüstungsgegenstände werden als Einträge dieser Integration verwaltet („Ausrüstung hinzufügen“). Abfahrtszeiten änderst du über die Abfahrtszeit-Entitäten.",
+        "menu_options": {
+          "ride": "Fahrtdauer und Pendeltage",
+          "rules": "Regelgrenzwerte",
+          "export_document": "Konfiguration exportieren (YAML)",
+          "import_document": "Konfiguration importieren (YAML)"
+        }
+      },
+      "ride": {
+        "title": "Fahrtdauer und Pendeltage",
+        "description": "{detail}",
+        "data": {
+          "ride_duration_min": "Fahrtdauer",
+          "commute_days": "Pendeltage"
+        }
+      },
+      "rules": {
+        "title": "Regelgrenzwerte",
+        "description": "Kalibriere die Regeln nach deinen eigenen Erfahrungen. Einheiten: °C, km/h, mm/h, %. {detail}",
+        "sections": {
+          "precipitation": {
+            "name": "Niederschlag",
+            "description": "Untergrenzen der stündlichen Niederschlagsklassen und Wahrscheinlichkeitsschwellen.",
+            "data": {
+              "drizzle_mm_h": "Nieselregen ab",
+              "light_mm_h": "Leichter Regen ab",
+              "moderate_mm_h": "Mäßiger Regen ab",
+              "heavy_mm_h": "Starkregen ab",
+              "likely_probability": "Erwartet ab Wahrscheinlichkeit",
+              "possible_probability": "Möglich ab Wahrscheinlichkeit"
+            }
+          },
+          "wind": {
+            "name": "Wind",
+            "description": "Ab der Windgrenze sinkt die Entscheidungstemperatur windempfindlicher Körperregionen um die Korrektur. Ein Windchill wird nicht zusätzlich angewendet: Die Temperaturzonen enthalten den Fahrtwind bereits.",
+            "data": {
+              "threshold_kmh": "Windgrenze",
+              "correction_k": "Temperaturkorrektur",
+              "regions": "Windempfindliche Körperregionen",
+              "gust_warning_kmh": "Böenwarnung ab",
+              "warning_kmh": "Warnung bei Mittelwind ab"
+            }
+          },
+          "road": {
+            "name": "Fahrbahn und Sicherheit",
+            "description": "Schätzungen für nasse Fahrbahn, Glätte und nasse Handschuhe.",
+            "data": {
+              "wet_road_hours": "Fahrbahn nach Niederschlag nass für",
+              "ice_max_temperature_c": "Glättehinweis bis",
+              "ice_humidity_min": "Luftfeuchte, die als feucht gilt (bei höchstens 0 °C)",
+              "wet_gloves_max_temperature_c": "Hinweis auf nasse Handschuhe bis"
+            }
+          },
+          "data": {
+            "name": "Datenqualität",
+            "description": "Ältere aktuelle Wetterwerte werden ignoriert und die Empfehlung wird als unsicher gekennzeichnet.",
+            "data": {
+              "max_age_min": "Maximales Alter aktueller Werte"
+            }
+          }
+        }
+      },
+      "export_document": {
+        "title": "Konfiguration exportieren",
+        "description": "Kopiere dieses Dokument, um Fahrteinstellungen, Regeln und Ausrüstungsinventar zu sichern oder weiterzugeben. Abfahrtszeiten sind nicht enthalten. Absenden ändert nichts.",
+        "data": {
+          "document": "Konfiguration"
+        }
+      },
+      "import_document": {
+        "title": "Konfiguration importieren",
+        "description": "Füge ein Dokument aus „Konfiguration exportieren“ ein. Es ersetzt Fahrtdauer, Pendeltage, Regeln und alle Ausrüstungsgegenstände. {detail}",
+        "data": {
+          "document": "Konfiguration"
+        }
+      }
+    },
+    "error": {
+      "invalid_duration": "Ungültige Fahrtdauer.",
+      "invalid_days": "Wähle mindestens einen Pendeltag.",
+      "invalid_number": "Ein Wert liegt außerhalb des zulässigen Bereichs.",
+      "invalid_thresholds": "Die Grenzwerte sind widersprüchlich: Niederschlagsklassen müssen ansteigen und „möglich“ darf „erwartet“ nicht übersteigen.",
+      "invalid_region": "Ungültige Körperregion.",
+      "invalid_yaml": "Das Dokument ist kein gültiges YAML oder JSON.",
+      "invalid_import": "Das Dokument ist keine gültige Konfiguration.",
+      "invalid_id": "Ungültige ID eines Ausrüstungsgegenstands.",
+      "invalid_level": "Ungültige Stufe.",
+      "invalid_zone": "Ungültige Temperaturzone.",
+      "invalid_text": "Ungültiger Text.",
+      "missing_name": "Ein Ausrüstungsgegenstand hat keinen Namen.",
+      "text_too_long": "Ein Text ist zu lang.",
+      "duplicate_id": "Zwei Ausrüstungsgegenstände haben dieselbe ID."
+    }
+  },
+  "selector": {
+    "weekday": {
+      "options": {
+        "1": "Montag",
+        "2": "Dienstag",
+        "3": "Mittwoch",
+        "4": "Donnerstag",
+        "5": "Freitag",
+        "6": "Samstag",
+        "7": "Sonntag"
+      }
+    },
+    "profile": {
+      "options": {
+        "commuter": "Pendeln in Alltagskleidung (Handschuhe, Kopf, Regenkleidung, Überzieher)",
+        "empty": "Leer – eigene Ausrüstung anlegen"
+      }
+    },
+    "level": {
+      "options": {
+        "none": "Nicht erforderlich",
+        "optional": "Optional",
+        "recommended": "Empfohlen"
+      }
+    },
+    "region": {
+      "options": {
+        "hands": "Hände",
+        "head_neck": "Kopf und Hals",
+        "torso": "Oberkörper",
+        "legs": "Beine",
+        "feet": "Füße",
+        "other": "Sonstiges"
+      }
+    },
+    "temperature_zone": {
+      "fields": {
+        "level": "Stufe",
+        "above": "Über (°C)",
+        "up_to": "Bis (°C)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "recommendation_now": {
+        "name": "Empfehlung jetzt",
+        "state_attributes": {
+          "status": {
+            "name": "Status",
+            "state": {
+              "ok": "OK",
+              "uncertain": "Unsicher",
+              "no_data": "Keine Wetterdaten",
+              "no_forecast": "Keine Prognose",
+              "no_time": "Keine Abfahrtszeit"
+            }
+          }
+        }
+      },
+      "recommendation_outbound": {
+        "name": "Empfehlung Hinfahrt",
+        "state_attributes": {
+          "status": {
+            "name": "Status",
+            "state": {
+              "ok": "OK",
+              "uncertain": "Unsicher",
+              "no_data": "Keine Wetterdaten",
+              "no_forecast": "Keine Prognose",
+              "no_time": "Keine Abfahrtszeit"
+            }
+          }
+        }
+      },
+      "recommendation_return": {
+        "name": "Empfehlung Rückfahrt",
+        "state_attributes": {
+          "status": {
+            "name": "Status",
+            "state": {
+              "ok": "OK",
+              "uncertain": "Unsicher",
+              "no_data": "Keine Wetterdaten",
+              "no_forecast": "Keine Prognose",
+              "no_time": "Keine Abfahrtszeit"
+            }
+          }
+        }
+      },
+      "last_precipitation": {
+        "name": "Zuletzt beobachteter Niederschlag"
+      }
+    },
+    "time": {
+      "outbound_departure": {
+        "name": "Abfahrt Hinfahrt"
+      },
+      "return_departure": {
+        "name": "Abfahrt Rückfahrt"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_configuration": {
+      "message": "Ungültige Konfiguration: {error}"
+    }
+  }
+}

@@ -1,0 +1,302 @@
+"""Coordinator: collects weather data, runs the engine and renders the results.
+
+There is no polling of an external API. The coordinator re-evaluates
+* every 15 minutes (the "now" window moves, forecasts change),
+* when the weather condition or the precipitation type changes state
+  (attribute-only updates are ignored, as in the reference implementation),
+* when a ride ends (the next outbound/return ride becomes current),
+* when a departure time, the options or the gear inventory change.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, time
+from typing import Any
+
+from homeassistant.components.weather.const import (
+    DOMAIN as WEATHER_DOMAIN,
+)
+from homeassistant.components.weather.const import (
+    SERVICE_GET_FORECASTS,
+)
+from homeassistant.config_entries import (
+    SIGNAL_CONFIG_ENTRY_CHANGED,
+    ConfigEntry,
+    ConfigEntryChange,
+)
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
+from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.event import (
+    async_track_point_in_utc_time,
+    async_track_state_change_event,
+)
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
+
+from .const import (
+    CONF_GUST_ENTITY,
+    CONF_OUTBOUND_TIME,
+    CONF_PRECIPITATION_TYPE_ENTITY,
+    CONF_RETURN_TIME,
+    CONF_WEATHER_ENTITY,
+    DEFAULT_OUTBOUND_TIME,
+    DEFAULT_RETURN_TIME,
+    DOMAIN,
+    LOGGER,
+    STORAGE_VERSION,
+    UPDATE_INTERVAL,
+)
+from .engine.config import ConfigError, parse_time, schedule_from
+from .engine.models import Evaluation, RideKind
+from .engine.normalize import RawWeather, normalize, parse_datetime
+from .engine.recommend import evaluate
+from .engine.render import Renderer
+from .settings import advisor_config, commute_days, duration_min
+
+type AdvisorConfigEntry = ConfigEntry[AdvisorCoordinator]
+
+
+@dataclass(frozen=True, slots=True)
+class RenderedRide:
+    """Entity state and attributes of one ride."""
+
+    state: str
+    attributes: dict[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class AdvisorData:
+    """Coordinator data."""
+
+    evaluation: Evaluation
+    rides: dict[RideKind, RenderedRide]
+
+
+def storage_key(entry_id: str) -> str:
+    """Storage key of an entry."""
+    return f"{DOMAIN}.{entry_id}"
+
+
+class AdvisorCoordinator(DataUpdateCoordinator[AdvisorData]):
+    """Evaluates the configured rides."""
+
+    config_entry: AdvisorConfigEntry
+
+    def __init__(self, hass: HomeAssistant, entry: AdvisorConfigEntry) -> None:
+        super().__init__(
+            hass,
+            LOGGER,
+            config_entry=entry,
+            name=f"{DOMAIN} {entry.title}",
+            update_interval=UPDATE_INTERVAL,
+        )
+        self._store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, storage_key(entry.entry_id)
+        )
+        self.outbound: time | None = parse_time(
+            entry.options.get(CONF_OUTBOUND_TIME, DEFAULT_OUTBOUND_TIME)
+        )
+        self.return_: time | None = parse_time(
+            entry.options.get(CONF_RETURN_TIME, DEFAULT_RETURN_TIME)
+        )
+        self.last_precipitation: datetime | None = None
+        self._unsub_boundary: CALLBACK_TYPE | None = None
+        self._forecast_error_logged = False
+        self._settings = self._settings_snapshot()
+
+    # ------------------------------------------------------------ lifecycle
+
+    async def async_load(self) -> None:
+        """Restore persistent state (departure times, last observed precipitation)."""
+        stored = await self._store.async_load() or {}
+        if "outbound" in stored:
+            self.outbound = parse_time(stored["outbound"])
+        if "return" in stored:
+            self.return_ = parse_time(stored["return"])
+        self.last_precipitation = parse_datetime(stored.get("last_precipitation"))
+
+    @callback
+    def async_start_listeners(self) -> None:
+        """Listen to weather state changes and configuration changes."""
+        entry = self.config_entry
+        sources = [
+            entity_id
+            for entity_id in (
+                entry.data[CONF_WEATHER_ENTITY],
+                entry.data.get(CONF_PRECIPITATION_TYPE_ENTITY),
+            )
+            if entity_id
+        ]
+        entry.async_on_unload(
+            async_track_state_change_event(self.hass, sources, self._async_source_changed)
+        )
+        entry.async_on_unload(
+            async_dispatcher_connect(
+                self.hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._async_entry_changed
+            )
+        )
+        entry.async_on_unload(self._cancel_boundary)
+
+    @callback
+    def _async_source_changed(self, event: Event[EventStateChangedData]) -> None:
+        old, new = event.data["old_state"], event.data["new_state"]
+        if old is None or new is None or old.state != new.state:
+            self.hass.async_create_task(self.async_request_refresh(), eager_start=True)
+
+    def _settings_snapshot(self) -> tuple[Any, ...]:
+        entry = self.config_entry
+        return (
+            dict(entry.options),
+            [(s.subentry_id, s.title, dict(s.data)) for s in entry.subentries.values()],
+        )
+
+    @callback
+    def _async_entry_changed(self, change: ConfigEntryChange, entry: ConfigEntry) -> None:
+        """Re-evaluate when options or gear items change (not on state changes)."""
+        if change is not ConfigEntryChange.UPDATED or entry.entry_id != self.config_entry.entry_id:
+            return
+        settings = self._settings_snapshot()
+        if settings != self._settings:
+            self._settings = settings
+            self.hass.async_create_task(self.async_request_refresh(), eager_start=True)
+
+    @callback
+    def _cancel_boundary(self) -> None:
+        if self._unsub_boundary is not None:
+            self._unsub_boundary()
+            self._unsub_boundary = None
+
+    @callback
+    def _schedule_boundary(self, evaluation: Evaluation) -> None:
+        """Refresh right after the earliest ride end so the next ride becomes current."""
+        self._cancel_boundary()
+        now = dt_util.utcnow()
+        ends = [
+            ride.window.end
+            for ride in (evaluation.outbound, evaluation.return_)
+            if ride.window.end is not None and ride.window.end > now
+        ]
+        if ends:
+            self._unsub_boundary = async_track_point_in_utc_time(
+                self.hass, self._async_boundary_reached, min(ends)
+            )
+
+    @callback
+    def _async_boundary_reached(self, _now: datetime) -> None:
+        self._unsub_boundary = None
+        self.hass.async_create_task(self.async_request_refresh(), eager_start=True)
+
+    # --------------------------------------------------------------- state
+
+    async def async_set_departure(self, kind: RideKind, value: time) -> None:
+        """Change a departure time (from the time entities) and re-evaluate."""
+        if kind is RideKind.OUTBOUND:
+            self.outbound = value
+        else:
+            self.return_ = value
+        self._async_save()
+        await self.async_refresh()
+
+    @callback
+    def _async_save(self) -> None:
+        def data() -> dict[str, Any]:
+            return {
+                "outbound": self.outbound.isoformat() if self.outbound else None,
+                "return": self.return_.isoformat() if self.return_ else None,
+                "last_precipitation": (
+                    self.last_precipitation.isoformat() if self.last_precipitation else None
+                ),
+            }
+
+        self._store.async_delay_save(data, 1)
+
+    async def async_remove_store(self) -> None:
+        """Delete persistent state (entry removed)."""
+        await self._store.async_remove()
+
+    # -------------------------------------------------------------- update
+
+    async def _async_forecast(self, entity_id: str) -> list[Any] | None:
+        """Hourly forecast via the official action (uses the provider's cache)."""
+        try:
+            response = await self.hass.services.async_call(
+                WEATHER_DOMAIN,
+                SERVICE_GET_FORECASTS,
+                {"type": "hourly"},
+                target={"entity_id": entity_id},
+                blocking=True,
+                return_response=True,
+            )
+        except HomeAssistantError as err:
+            if not self._forecast_error_logged:
+                LOGGER.warning("Hourly forecast of %s unavailable: %s", entity_id, err)
+                self._forecast_error_logged = True
+            return None
+        self._forecast_error_logged = False
+        result = (response or {}).get(entity_id)
+        forecast = result.get("forecast") if isinstance(result, dict) else None
+        return list(forecast) if isinstance(forecast, list) else None
+
+    async def _async_raw_weather(self, now: datetime) -> RawWeather:
+        data = self.config_entry.data
+        weather_id: str = data[CONF_WEATHER_ENTITY]
+        weather = self.hass.states.get(weather_id)
+        gust_value: Any = None
+        gust_unit: str | None = None
+        gust_id = data.get(CONF_GUST_ENTITY)
+        if gust_id and (gust := self.hass.states.get(gust_id)):
+            gust_value = gust.state
+            gust_unit = gust.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
+        precipitation_type: str | None = None
+        type_id = data.get(CONF_PRECIPITATION_TYPE_ENTITY)
+        if type_id and (type_state := self.hass.states.get(type_id)):
+            precipitation_type = type_state.state
+        forecast = await self._async_forecast(weather_id) if weather is not None else None
+        return RawWeather(
+            now=now,
+            condition=weather.state if weather else None,
+            reported_at=weather.last_reported if weather else None,
+            attributes=dict(weather.attributes) if weather else {},
+            forecast=forecast,
+            gust_value=gust_value,
+            gust_unit=gust_unit,
+            precipitation_type=precipitation_type,
+            last_precipitation=self.last_precipitation,
+        )
+
+    async def _async_update_data(self) -> AdvisorData:
+        entry = self.config_entry
+        try:
+            config = advisor_config(entry)
+            schedule = schedule_from(
+                self.outbound,
+                self.return_,
+                duration_min(entry.options),
+                commute_days(entry.options),
+            )
+        except ConfigError as err:
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="invalid_configuration",
+                translation_placeholders={"error": str(err)},
+            ) from err
+        now = dt_util.now()
+        raw = await self._async_raw_weather(now)
+        evaluation = evaluate(config, schedule, normalize(raw, config.rules))
+        if evaluation.last_precipitation != self.last_precipitation:
+            self.last_precipitation = evaluation.last_precipitation
+            self._async_save()
+        self._schedule_boundary(evaluation)
+        renderer = Renderer(config, self.hass.config.language, dt_util.get_default_time_zone())
+        rides = {
+            kind: RenderedRide(
+                renderer.summary(evaluation.ride(kind)),
+                renderer.attributes(evaluation.ride(kind)),
+            )
+            for kind in RideKind
+        }
+        return AdvisorData(evaluation, rides)

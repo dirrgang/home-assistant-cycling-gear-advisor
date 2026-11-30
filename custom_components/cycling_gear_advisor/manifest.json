@@ -1,0 +1,21 @@
+{
+  "domain": "cycling_gear_advisor",
+  "name": "Cycling Gear Advisor",
+  "categories": [
+    "weather_alerts",
+    "vehicles_transport.bikes_scooters"
+  ],
+  "codeowners": [
+    "@dirrgang"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "weather"
+  ],
+  "documentation": "https://github.com/dirrgang/home-assistant-cycling-gear-advisor",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/dirrgang/home-assistant-cycling-gear-advisor/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

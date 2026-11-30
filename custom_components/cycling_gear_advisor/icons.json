@@ -1,0 +1,26 @@
+{
+  "entity": {
+    "sensor": {
+      "recommendation_now": {
+        "default": "mdi:bike"
+      },
+      "recommendation_outbound": {
+        "default": "mdi:home-export-outline"
+      },
+      "recommendation_return": {
+        "default": "mdi:briefcase-outline"
+      },
+      "last_precipitation": {
+        "default": "mdi:weather-rainy"
+      }
+    },
+    "time": {
+      "outbound_departure": {
+        "default": "mdi:clock-start"
+      },
+      "return_departure": {
+        "default": "mdi:clock-end"
+      }
+    }
+  }
+}
