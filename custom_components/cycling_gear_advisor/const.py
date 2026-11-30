@@ -18,6 +18,8 @@ DEFAULT_NAME: Final = "Cycling Gear Advisor"
 CONFIG_VERSION: Final = 1
 CONFIG_MINOR_VERSION: Final = 1
 UPDATE_INTERVAL: Final = timedelta(minutes=15)
+# Shorter interval while the weather entity has no forecast yet (e.g. right after start).
+FORECAST_RETRY_INTERVAL: Final = timedelta(minutes=2)
 STORAGE_VERSION: Final = 1
 
 # Config entry data (the weather sources).

@@ -5,7 +5,9 @@ There is no polling of an external API. The coordinator re-evaluates
 * when the weather condition or the precipitation type changes state
   (attribute-only updates are ignored, as in the reference implementation),
 * when a ride ends (the next outbound/return ride becomes current),
-* when a departure time, the options or the gear inventory change.
+* when a departure time, the options or the gear inventory change,
+* once Home Assistant has started (weather integrations may load later),
+* every 2 minutes instead of 15 while the hourly forecast is still missing.
 """
 
 from __future__ import annotations
@@ -26,13 +28,21 @@ from homeassistant.config_entries import (
     ConfigEntryChange,
 )
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
-from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.core import (
+    CALLBACK_TYPE,
+    CoreState,
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    callback,
+)
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import (
     async_track_point_in_utc_time,
     async_track_state_change_event,
 )
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -46,6 +56,7 @@ from .const import (
     DEFAULT_OUTBOUND_TIME,
     DEFAULT_RETURN_TIME,
     DOMAIN,
+    FORECAST_RETRY_INTERVAL,
     LOGGER,
     STORAGE_VERSION,
     UPDATE_INTERVAL,
@@ -140,6 +151,12 @@ class AdvisorCoordinator(DataUpdateCoordinator[AdvisorData]):
             )
         )
         entry.async_on_unload(self._cancel_boundary)
+        if self.hass.state is not CoreState.running:
+            entry.async_on_unload(async_at_started(self.hass, self._async_started))
+
+    async def _async_started(self, _hass: HomeAssistant) -> None:
+        """Re-evaluate once all integrations have loaded after a restart."""
+        await self.async_request_refresh()
 
     @callback
     def _async_source_changed(self, event: Event[EventStateChangedData]) -> None:
@@ -284,9 +301,11 @@ class AdvisorCoordinator(DataUpdateCoordinator[AdvisorData]):
                 translation_key="invalid_configuration",
                 translation_placeholders={"error": str(err)},
             ) from err
-        now = dt_util.now()
+        now = dt_util.now().replace(microsecond=0)
         raw = await self._async_raw_weather(now)
-        evaluation = evaluate(config, schedule, normalize(raw, config.rules))
+        weather = normalize(raw, config.rules)
+        evaluation = evaluate(config, schedule, weather)
+        self.update_interval = UPDATE_INTERVAL if weather.hours else FORECAST_RETRY_INTERVAL
         if evaluation.last_precipitation != self.last_precipitation:
             self.last_precipitation = evaluation.last_precipitation
             self._async_save()

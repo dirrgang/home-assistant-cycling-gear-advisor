@@ -8,7 +8,8 @@ from typing import Any
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -372,3 +373,39 @@ async def test_diagnostics(hass: HomeAssistant, loaded_entry: MockConfigEntry) -
     assert len(result["configuration"]["inventory"]) == 9
     assert result["departures"] == {"outbound": "08:00:00", "return": "17:00:00"}
     assert result["rides"]["outbound"]["attributes"]["status"] == "ok"
+
+
+async def test_forecast_retry_interval(
+    hass: HomeAssistant,
+    weather: FakeWeather,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """While the forecast is missing, re-evaluate every 2 minutes instead of 15."""
+    hours, weather.hours = weather.hours, []
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert attrs(hass, OUTBOUND)["status"] == "no_forecast"
+    assert config_entry.runtime_data.update_interval == timedelta(minutes=2)
+    weather.hours = hours  # forecast becomes available without a state change
+    freezer.tick(timedelta(minutes=2, seconds=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert attrs(hass, OUTBOUND)["status"] == "ok"
+    assert config_entry.runtime_data.update_interval == timedelta(minutes=15)
+
+
+async def test_refresh_after_home_assistant_started(
+    hass: HomeAssistant, weather: FakeWeather, config_entry: MockConfigEntry
+) -> None:
+    """Set up during startup: evaluate again once Home Assistant has started."""
+    hass.set_state(CoreState.not_running)
+    hours, weather.hours = weather.hours, []
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert attrs(hass, OUTBOUND)["status"] == "no_forecast"
+    weather.hours = hours
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    assert attrs(hass, OUTBOUND)["status"] == "ok"

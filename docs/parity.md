@@ -1,11 +1,11 @@
 # Parity with the predecessor and migration
 
-The functional reference is the Jinja implementation of the private Home Assistant
-configuration `homeassistant_cgn` (issue #95, pull request #96, branch
-`claude/fahrradbekleidung`, commit `bc54e7e`, decision DEC-042). On 2026-11-30 the
-pull request was still open and its branch was based on the current `main`, so that
-commit is the authoritative state. The reference files are not part of this
-repository.
+The functional reference is the Jinja implementation in the author's private Home
+Assistant configuration (template macros `custom_templates/fahrrad_bekleidung.jinja`,
+package `packages/fahrrad_bekleidung.yaml`, decision DEC-042 there), at commit
+`bc54e7e` of its feature branch – on 2026-11-30 the change was not merged yet and its
+branch contained the current main branch, so that commit is the authoritative state.
+The reference files are not part of this repository.
 
 ## Reference tests
 
@@ -16,7 +16,7 @@ repository.
 | `PackageTests` | Home Assistant package (triggers, `continue_on_error`, unique ids, no `initial:`) | Replaced by integration tests (`tests/integration/test_setup.py`): triggers, persistence, failed forecast. |
 | `KartenTests` | Dashboard card in strict mode | Replaced by `tests/integration/test_dashboard_example.py`. |
 | Template emulation (`environment()`) | Jinja-specific | Not needed; the differential test uses Home Assistant's real template engine. |
-| Entity ids `weather.tomorrow_io_…`, location, item names | Personal configuration | Not adopted; Tomorrow.io is optional. |
+| Entity ids of the private installation, location, item names | Personal configuration | Not adopted; the weather provider (there: Tomorrow.io) is a configurable choice. |
 
 ## Differential test
 
