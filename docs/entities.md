@@ -91,6 +91,8 @@ ends, once Home Assistant has finished starting, and when departure times, optio
 gear items change.
 Only the hourly forecast of the weather integration is used; it is requested via
 `weather.get_forecasts`, which normally serves the integration's cached forecast.
+A weather entity that is missing or provides no hourly forecast for over an hour also
+raises a repair issue (see [configuration](configuration.md#weather-sources)).
 
 ## Using the attributes
 

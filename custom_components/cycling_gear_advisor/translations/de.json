@@ -382,5 +382,59 @@
     "invalid_configuration": {
       "message": "Ungültige Konfiguration: {error}"
     }
+  },
+  "issues": {
+    "weather_entity_missing": {
+      "title": "{name}: Wetterentität nicht gefunden",
+      "fix_flow": {
+        "step": {
+          "sources": {
+            "title": "Wetterentität wählen",
+            "description": "Die Wetterentität `{entity_id}` von {name} existiert seit über einer Stunde nicht, daher kann keine Ausrüstung empfohlen werden. Vielleicht wurde sie entfernt oder umbenannt. Wähle eine Wetterentität mit stündlicher Vorhersage.",
+            "data": {
+              "weather_entity": "Wetterentität",
+              "wind_gust_entity": "Windböen-Sensor (optional)",
+              "precipitation_type_entity": "Niederschlagsart-Sensor (optional)"
+            },
+            "data_description": {
+              "weather_entity": "Muss stündliche Vorhersagen unterstützen."
+            }
+          }
+        },
+        "error": {
+          "entity_not_found": "Entität nicht gefunden.",
+          "no_hourly_forecast": "Diese Wetterentität liefert keine stündliche Vorhersage."
+        },
+        "abort": {
+          "entry_not_found": "Den Berater gibt es nicht mehr."
+        }
+      }
+    },
+    "no_hourly_forecast": {
+      "title": "{name}: keine stündliche Vorhersage",
+      "fix_flow": {
+        "step": {
+          "sources": {
+            "title": "Wetterquelle prüfen",
+            "description": "Die Wetterentität `{entity_id}` von {name} liefert seit über einer Stunde keine stündliche Vorhersage, daher können Hin- und Rückfahrt nicht bewertet werden. Prüfe ihre Wetter-Integration oder wähle eine Wetterentität mit stündlicher Vorhersage.",
+            "data": {
+              "weather_entity": "Wetterentität",
+              "wind_gust_entity": "Windböen-Sensor (optional)",
+              "precipitation_type_entity": "Niederschlagsart-Sensor (optional)"
+            },
+            "data_description": {
+              "weather_entity": "Muss stündliche Vorhersagen unterstützen."
+            }
+          }
+        },
+        "error": {
+          "entity_not_found": "Entität nicht gefunden.",
+          "no_hourly_forecast": "Diese Wetterentität liefert keine stündliche Vorhersage."
+        },
+        "abort": {
+          "entry_not_found": "Den Berater gibt es nicht mehr."
+        }
+      }
+    }
   }
 }

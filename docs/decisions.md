@@ -111,3 +111,18 @@ No code was taken from these projects.
 
 - **Decision:** Allowed (no single-instance restriction). Each entry has its own
   weather source, schedule, inventory and storage; there is no shared state.
+
+## ADR-012 · Repair issue for the weather source
+
+- **Context:** A removed or renamed weather entity, or one that stops providing hourly
+  forecasts, only showed up as `no_data`/`no_forecast` in the attributes.
+- **Decision:** The coordinator raises one fixable issue per entry
+  (`weather_source_<entry_id>`; translation key `weather_entity_missing` or
+  `no_hourly_forecast`) once the problem has lasted for an hour, and deletes it as soon
+  as a refresh gets a forecast again, or when the entry is unloaded or removed. The
+  fix flow shows the reconfigure form (shared schema and validation), updates the
+  entry data and reloads it.
+- **Rationale:** The delay keeps startup and short provider outages out of the repairs
+  list (they stay visible as data-quality problems). A form in the repair flow is
+  self-contained; handing over to the reconfigure flow via `next_flow` is not used by
+  any core repair flow yet.

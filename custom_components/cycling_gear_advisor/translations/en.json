@@ -382,5 +382,59 @@
     "invalid_configuration": {
       "message": "Invalid configuration: {error}"
     }
+  },
+  "issues": {
+    "weather_entity_missing": {
+      "title": "{name}: weather entity not found",
+      "fix_flow": {
+        "step": {
+          "sources": {
+            "title": "Choose a weather entity",
+            "description": "The weather entity `{entity_id}` of {name} has not existed for over an hour, so no gear can be recommended. It may have been removed or renamed. Choose a weather entity that provides hourly forecasts.",
+            "data": {
+              "weather_entity": "Weather entity",
+              "wind_gust_entity": "Wind gust sensor (optional)",
+              "precipitation_type_entity": "Precipitation type sensor (optional)"
+            },
+            "data_description": {
+              "weather_entity": "Must support hourly forecasts."
+            }
+          }
+        },
+        "error": {
+          "entity_not_found": "Entity not found.",
+          "no_hourly_forecast": "This weather entity does not provide an hourly forecast."
+        },
+        "abort": {
+          "entry_not_found": "The advisor no longer exists."
+        }
+      }
+    },
+    "no_hourly_forecast": {
+      "title": "{name}: no hourly forecast",
+      "fix_flow": {
+        "step": {
+          "sources": {
+            "title": "Check the weather source",
+            "description": "The weather entity `{entity_id}` of {name} has not provided an hourly forecast for over an hour, so outbound and return rides cannot be assessed. Check its weather integration, or choose a weather entity that provides hourly forecasts.",
+            "data": {
+              "weather_entity": "Weather entity",
+              "wind_gust_entity": "Wind gust sensor (optional)",
+              "precipitation_type_entity": "Precipitation type sensor (optional)"
+            },
+            "data_description": {
+              "weather_entity": "Must support hourly forecasts."
+            }
+          }
+        },
+        "error": {
+          "entity_not_found": "Entity not found.",
+          "no_hourly_forecast": "This weather entity does not provide an hourly forecast."
+        },
+        "abort": {
+          "entry_not_found": "The advisor no longer exists."
+        }
+      }
+    }
   }
 }
