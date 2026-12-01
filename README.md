@@ -76,7 +76,7 @@ Afterwards:
   thresholds, and YAML export/import of the whole configuration.
 - **Departure times**: change the `time` entities (e.g. from the dashboard badges).
 
-Details: [configuration](docs/configuration.md) · [calibration](docs/configuration.md#calibration)
+Details: [configuration](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/docs/configuration.md) · [calibration](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/docs/configuration.md#calibration)
 
 ## Entities
 
@@ -89,12 +89,12 @@ Details: [configuration](docs/configuration.md) · [calibration](docs/configurat
 | `sensor.<name>_last_observed_precipitation` | Diagnostic, disabled by default |
 
 The state is the list of recommended items (or a status text); attributes contain ids,
-reasons, hints, weather facts and data quality. Schema: [entities](docs/entities.md).
+reasons, hints, weather facts and data quality. Schema: [entities](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/docs/entities.md).
 Entity ids follow the Home Assistant language at creation time.
 
 ## Dashboard
 
-[`examples/dashboard-section.yaml`](examples/dashboard-section.yaml) is a section
+[`examples/dashboard-section.yaml`](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/examples/dashboard-section.yaml) is a section
 for a *Sections* dashboard using only native cards: a heading with the departure
 times and a markdown card with recommendations, carry list, hints and data quality.
 
@@ -103,18 +103,18 @@ times and a markdown card with recommendations, carry list, hints and data quali
 Recommendations are personal rules of thumb applied to a forecast. They do not assess
 road safety; the absence of a warning does not mean roads are safe. Official weather
 warnings and your own judgement take precedence. See
-[recommendation logic](docs/recommendation-logic.md#limitations) for details such as
+[recommendation logic](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/docs/recommendation-logic.md#limitations) for details such as
 hourly resolution, no route or wind direction, and metric units.
 
 ## Documentation
 
-- [Configuration and calibration](docs/configuration.md)
-- [Entities and attribute schema](docs/entities.md)
-- [Recommendation logic and limitations](docs/recommendation-logic.md)
-- [Architecture decisions](docs/decisions.md)
-- [Parity with the predecessor and migration](docs/parity.md)
-- [Contributing and development](CONTRIBUTING.md)
+- [Configuration and calibration](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/docs/configuration.md)
+- [Entities and attribute schema](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/docs/entities.md)
+- [Recommendation logic and limitations](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/docs/recommendation-logic.md)
+- [Architecture decisions](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/docs/decisions.md)
+- [Parity with the predecessor and migration](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/docs/parity.md)
+- [Contributing and development](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/CONTRIBUTING.md)
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/LICENSE)
