@@ -21,6 +21,7 @@ before substantive changes.
 
 - `mise run setup` – install pinned tools, sync the locked environment, Git hooks.
 - `mise run check` – Ruff, strict mypy, pytest with coverage (run before committing).
+- `mise run hooks` – Git hooks on all files (private-data guard, zizmor), also in CI.
 - `mise run fix` – apply Ruff fixes and formatting.
 - `mise run hassfest` – official hassfest image via Docker.
 - `mise run parity` – differential test (needs `CGA_REFERENCE_TEMPLATE`).

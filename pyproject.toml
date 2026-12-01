@@ -34,6 +34,10 @@ asyncio_default_fixture_loop_scope = "function"
 [tool.coverage.run]
 branch = true
 
+[tool.coverage.report]
+# Regression floor, not a target: CI fails if coverage drops noticeably below ~98 %.
+fail_under = 95
+
 [tool.ruff]
 target-version = "py314"
 line-length = 100
