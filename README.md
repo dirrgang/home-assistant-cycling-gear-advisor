@@ -4,9 +4,7 @@ A Home Assistant integration that tells cyclists **which of their own gear** to 
 take along for the next rides – based on the hourly weather forecast for the actual
 ride windows, deterministic rules you can calibrate, and transparent reasons.
 
-> Example (outbound 08:00, 1 °C, rain expected for the ride home at 17:00):
-> **Lobster mitts, Balaclava, Rain jacket** · take along: *Rain trousers, Shoe covers*
-> · ⚠ *Ice possible (estimate, 1 °C) – watch out on bridges and in shady spots*
+<img width="422" height="726" alt="image" src="https://github.com/user-attachments/assets/46f50821-5fba-4961-8667-72e936cd3139" />
 
 It is not a weather display and not generic advice like "dress warmly". It works on
 **your** inventory: thin and thick gloves replace each other, rain trousers add to a
