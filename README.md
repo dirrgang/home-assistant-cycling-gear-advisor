@@ -98,6 +98,8 @@ Entity ids follow the Home Assistant language at creation time.
 [`examples/dashboard-section.yaml`](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/examples/dashboard-section.yaml) is a section
 for a *Sections* dashboard using only native cards: a heading with the departure
 times and a markdown card with recommendations, carry list, hints and data quality.
+The markdown card finds the sensors of your advisor in any language; set the two badge
+entity ids and the labels as described at the top of the file.
 
 ## Limits
 

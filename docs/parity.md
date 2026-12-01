@@ -69,8 +69,9 @@ has been changed there.
 3. Set the departure times from `input_datetime.fahrrad_hinfahrt` / `_rueckfahrt` on the
    new `time` entities.
 4. Run both implementations in parallel for a few days and compare the sensors.
-5. Replace the dashboard section with `examples/dashboard-section.yaml` (adjust the
-   entity prefix, e.g. `fahrrad`) – then remove `packages/fahrrad_bekleidung.yaml`,
+5. Replace the dashboard section with `examples/dashboard-section.yaml` (badges
+   `time.fahrrad_abfahrt_hinfahrt` / `_ruckfahrt`, German labels and `'decimal': ','`
+   in `L`) – then remove `packages/fahrrad_bekleidung.yaml`,
    `custom_templates/fahrrad_bekleidung.jinja`, reload, and delete the orphaned entities.
 
 | Reference | Integration (German entity ids for an entry named "Fahrrad") |

@@ -320,7 +320,8 @@ class Smoke:
 
         cards = yaml.safe_load((ROOT / "examples" / "dashboard-section.yaml").read_text())
         content = next(card["content"] for card in cards["cards"] if card["type"] == "markdown")
-        content = content.replace("'cycling_gear_advisor'", "'smoke'", 1)
+        # Select the advisor by its title, as documented for several advisors.
+        content = content.replace("'cycling_gear_advisor'", "'Smoke'", 1)
         [reply] = await self.websocket(
             [{"type": "render_template", "template": content, "strict": True,
               "report_errors": True}]
@@ -328,7 +329,7 @@ class Smoke:
         html = reply.get("event", {}).get("result", "")
         self.check(
             "dashboard card renders in strict mode",
-            html.count("<details") == 3 and "None" not in html,
+            html.count("<details") == 3 and "None" not in html and "not available" not in html,
             reply,
         )
         return entry_id
