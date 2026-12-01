@@ -345,6 +345,44 @@ async def test_texts_follow_unit_system(
     assert attrs(hass, OUTBOUND)["reasons"]["rain_jacket"]["text"] == "8 °C"
 
 
+async def test_unit_system_change_before_weather_update(
+    hass: HomeAssistant,
+    weather: FakeWeather,
+    config_entry: MockConfigEntry,
+) -> None:
+    """The forecast already uses new units while the weather state still has the old ones."""
+    await hass.config.async_update(unit_system="us_customary")
+    assert hass.states.get(WEATHER_ID).attributes["temperature_unit"] == "°C"  # not rewritten
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    outbound = attrs(hass, OUTBOUND)
+    assert outbound["status"] == "ok"
+    assert outbound["weather"]["temperature"] == pytest.approx(8.0, abs=0.3)
+    assert outbound["weather"]["wind_speed"] == pytest.approx(10.0, abs=0.1)
+    assert outbound["recommended"] == ["gloves_thick", "neck_gaiter", "rain_jacket"]
+    assert attrs(hass, NOW)["weather"]["temperature"] == pytest.approx(8.0, abs=0.3)
+
+
+async def test_weather_entity_unit_override(
+    hass: HomeAssistant, weather: FakeWeather, config_entry: MockConfigEntry
+) -> None:
+    """Units chosen for the weather entity are honoured for the forecast."""
+    er.async_get(hass).async_update_entity_options(
+        WEATHER_ID,
+        "weather",
+        {"temperature_unit": "°F", "wind_speed_unit": "m/s", "precipitation_unit": "in"},
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get(WEATHER_ID).attributes["temperature_unit"] == "°F"
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    outbound = attrs(hass, OUTBOUND)
+    assert outbound["status"] == "ok"
+    assert outbound["weather"]["temperature"] == pytest.approx(8.0, abs=0.3)
+    assert outbound["weather"]["wind_speed"] == pytest.approx(10.0, abs=0.2)
+    assert outbound["problems"] == []
+
+
 @pytest.mark.parametrize("version", [2])
 async def test_migration_rejects_newer_version(
     hass: HomeAssistant, weather: FakeWeather, version: int

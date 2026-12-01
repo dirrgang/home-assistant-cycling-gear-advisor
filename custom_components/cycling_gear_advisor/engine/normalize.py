@@ -51,6 +51,11 @@ class RawWeather:
     reported_at: datetime | None
     attributes: Mapping[str, Any] = field(default_factory=dict)
     forecast: Sequence[Any] | None = None
+    forecast_units: Mapping[str, Any] | None = None
+    """Units of the forecast values (``temperature_unit``, ``wind_speed_unit``,
+    ``precipitation_unit``). Home Assistant converts the forecast when it is requested,
+    while the state keeps its units until the weather entity writes it again, e.g.
+    after a change of the unit system. Defaults to the units in ``attributes``."""
     gust_value: Any = None
     """State of an optional separate gust entity."""
     gust_unit: str | None = None
@@ -129,6 +134,10 @@ def normalize(raw: RawWeather, rules: Rules) -> WeatherData:
     temperature_unit = attrs.get("temperature_unit")
     wind_unit = attrs.get("wind_speed_unit")
     precipitation_unit = attrs.get("precipitation_unit")
+    forecast_units = raw.forecast_units or {}
+    forecast_temperature_unit = forecast_units.get("temperature_unit", temperature_unit)
+    forecast_wind_unit = forecast_units.get("wind_speed_unit", wind_unit)
+    forecast_precipitation_unit = forecast_units.get("precipitation_unit", precipitation_unit)
     condition = _state(raw.condition)
     stale = raw.reported_at is None or raw.now - raw.reported_at > timedelta(
         minutes=rules.max_data_age_min
@@ -140,13 +149,21 @@ def normalize(raw: RawWeather, rules: Rules) -> WeatherData:
     elif stale:
         problems.append(Problem(ProblemId.WEATHER_STALE, {"reported_at": raw.reported_at}))
     if condition is not None:
-        for unit, known in (
-            (temperature_unit, TEMPERATURE_UNITS),
-            (wind_unit, WIND_UNITS),
-            (precipitation_unit, PRECIPITATION_UNITS),
-        ):
-            if unit not in known:
-                problems.append(Problem(ProblemId.UNKNOWN_UNIT, {"unit": str(unit)}))
+        units = (
+            (temperature_unit, forecast_temperature_unit, TEMPERATURE_UNITS),
+            (wind_unit, forecast_wind_unit, WIND_UNITS),
+            (precipitation_unit, forecast_precipitation_unit, PRECIPITATION_UNITS),
+        )
+        problems.extend(
+            Problem(ProblemId.UNKNOWN_UNIT, {"unit": str(unit)})
+            for unit, _, known in units
+            if unit not in known
+        )
+        problems.extend(
+            Problem(ProblemId.UNKNOWN_UNIT, {"unit": str(forecast_unit)})
+            for unit, forecast_unit, known in units
+            if forecast_unit != unit and forecast_unit not in known
+        )
 
     current: CurrentWeather | None = None
     if condition is not None and not stale:
@@ -185,11 +202,11 @@ def normalize(raw: RawWeather, rules: Rules) -> WeatherData:
             hours.append(
                 ForecastHour(
                     start=start,
-                    temperature=to_celsius(entry.get("temperature"), temperature_unit),
-                    precipitation=to_mm(entry.get("precipitation"), precipitation_unit),
+                    temperature=to_celsius(entry.get("temperature"), forecast_temperature_unit),
+                    precipitation=to_mm(entry.get("precipitation"), forecast_precipitation_unit),
                     probability=number(entry.get("precipitation_probability")),
-                    wind_speed=to_kmh(entry.get("wind_speed"), wind_unit),
-                    wind_gust=to_kmh(entry.get("wind_gust_speed"), wind_unit),
+                    wind_speed=to_kmh(entry.get("wind_speed"), forecast_wind_unit),
+                    wind_gust=to_kmh(entry.get("wind_gust_speed"), forecast_wind_unit),
                     humidity=number(entry.get("humidity")),
                     condition=c if isinstance(c := entry.get("condition"), str) else None,
                 )

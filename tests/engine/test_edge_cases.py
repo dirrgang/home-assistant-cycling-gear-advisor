@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, time, timedelta
 from typing import Any
 
@@ -227,6 +228,54 @@ class TestNormalization:
         assert "forecast_missing" in ids(result["problems"])
         scenario.forecast_override = "not a list"  # type: ignore[assignment]
         assert "forecast_missing" in ids(scenario.result()["now"]["problems"])
+
+    def test_forecast_units_differ_from_state_units(self) -> None:
+        """Right after a unit-system change the forecast is converted, the state is not yet."""
+        start = Scenario().now.replace(minute=0)
+        raw = RawWeather(
+            now=Scenario().now,
+            condition="cloudy",
+            reported_at=Scenario().now,
+            attributes={
+                "temperature": 8.0,
+                "temperature_unit": "°C",
+                "wind_speed": 10.0,
+                "wind_speed_unit": "km/h",
+                "precipitation_unit": "mm",
+            },
+            forecast=[
+                {
+                    "datetime": (start + timedelta(hours=i)).isoformat(),
+                    "temperature": 46.4,
+                    "wind_speed": 6.21,
+                    "wind_gust_speed": 12.43,
+                    "precipitation": 0.04,
+                }
+                for i in range(3)
+            ],
+            forecast_units={
+                "temperature_unit": "°F",
+                "wind_speed_unit": "mph",
+                "precipitation_unit": "in",
+            },
+        )
+        weather = normalize(raw, Rules())
+        assert weather.current is not None
+        assert weather.current.temperature == 8.0
+        hour = weather.hours[0]
+        assert hour.temperature == pytest.approx(8.0)
+        assert hour.wind_speed == pytest.approx(10.0, abs=0.01)
+        assert hour.wind_gust == pytest.approx(20.0, abs=0.01)
+        assert hour.precipitation == pytest.approx(1.016)
+        assert not weather.problems
+
+        unknown = normalize(
+            replace(raw, forecast_units={"temperature_unit": "°X", "wind_speed_unit": "km/h"}),
+            Rules(),
+        )
+        assert [p.params["unit"] for p in unknown.problems] == ["°X"]
+        assert unknown.hours[0].temperature is None
+        assert unknown.hours[0].precipitation == pytest.approx(0.04)  # state unit (mm)
 
     def test_missing_report_time_is_stale(self) -> None:
         weather = normalize(

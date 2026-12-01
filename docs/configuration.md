@@ -21,9 +21,11 @@ be set up independently.
 | Precipitation type sensor | Optional. Recognized values: `none`, `dry`, `rain`, `drizzle`, `snow`, `sleet`, `freezing_rain`, `freezing_drizzle`, `ice_pellets`, `hail`, `graupel`, `mixed` (case-insensitive). Other values are reported as a data problem and ignored. |
 
 Units of the weather entity are converted: °C/°F/K, km/h, m/s, mph, kn, ft/s and
-Beaufort, mm/cm/in. Internally and in attributes everything is °C, km/h, mm/h and %;
-thresholds and temperature zones are entered in these units as well. Reasons and hints
-are shown in the Home Assistant unit system (°F, mph, in/h for US customary).
+Beaufort, mm/cm/in (current values in the units of its state, the forecast in the
+units the entity currently converts to, so a change of the unit system is safe).
+Internally and in attributes everything is °C, km/h, mm/h and %; thresholds and
+temperature zones are entered in these units as well. Reasons and hints are shown in
+the Home Assistant unit system (°F, mph, in/h for US customary).
 
 If the weather entity no longer exists (removed or renamed) or provides no hourly
 forecast for over an hour, a repair issue appears under *Settings → System → Repairs*
