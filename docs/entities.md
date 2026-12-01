@@ -21,8 +21,9 @@ the `status` attribute in automations, not the state text.
 
 ## Attributes (schema version 1)
 
-Keys and ids are English and stable; `text` values are in the Home Assistant language.
-Units: °C, km/h, mm/h, %. Times are ISO 8601 in local time.
+Keys and ids are English and stable; `text` values are in the Home Assistant language
+and unit system (°F, mph, in/h with US customary units). Numeric values are always
+°C, km/h, mm/h and %, regardless of the unit system. Times are ISO 8601 in local time.
 
 | Attribute | Type | Content |
 | --- | --- | --- |

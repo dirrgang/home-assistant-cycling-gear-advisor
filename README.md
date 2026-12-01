@@ -107,7 +107,7 @@ Recommendations are personal rules of thumb applied to a forecast. They do not a
 road safety; the absence of a warning does not mean roads are safe. Official weather
 warnings and your own judgement take precedence. See
 [recommendation logic](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/docs/recommendation-logic.md#limitations) for details such as
-hourly resolution, no route or wind direction, and metric units.
+hourly resolution, no route or wind direction, and metric thresholds.
 
 ## Documentation
 

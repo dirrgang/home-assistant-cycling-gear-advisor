@@ -12,6 +12,9 @@
 #    title of the one to show; with one, keep the integration domain.
 # 3. Translate the few labels in `L` for your dashboard, including the decimal
 #    separator (`,` in German).
+# 4. If Home Assistant uses US customary units, set `us_units` to true: the card then
+#    converts the metric attribute values to °F, mph and in/h like the integration's
+#    texts.
 #
 # The card only reads the entities of the integration; the integration does not
 # depend on it. Texts of reasons and hints come from the integration in the Home
@@ -42,6 +45,7 @@ cards:
   - type: markdown
     content: |-
       {%- set advisor = 'cycling_gear_advisor' -%}
+      {%- set us_units = false -%}
       {%- set L = {
         'decimal': '.',
         'now': 'Now', 'outbound': 'Outbound', 'return': 'Return',
@@ -61,6 +65,12 @@ cards:
       {%- macro n(value, digits=1) -%}
       {{- ('%g' | format(value | round(digits))) | replace('.', L.decimal) | replace('-', '−') if value is number else '–' -}}
       {%- endmacro -%}
+      {%- set U = {'temperature': '°F', 'speed': 'mph', 'rate': 'in/h'} if us_units else {'temperature': '°C', 'speed': 'km/h', 'rate': 'mm/h'} -%}
+      {%- macro temp(c) -%}{{ n(c * 9 / 5 + 32, 0) if us_units and c is number else n(c) }}{%- endmacro -%}
+      {%- macro speed(kmh) -%}{{ n(kmh / 1.609344, 0) if us_units and kmh is number else n(kmh, 0) }}{%- endmacro -%}
+      {%- macro rate(mm) -%}
+      {%- if us_units and mm is number -%}{{ ('<' ~ n(0.01, 2)) if 0 < mm < 0.127 else n(mm / 25.4, 2) }}{%- else -%}{{ n(mm) }}{%- endif -%}
+      {%- endmacro -%}
       {%- macro when(iso, with_day) -%}
       {%- set t = as_datetime(iso, none) if iso else none -%}
       {%- if t is none -%}–{%- else -%}{%- set t = as_local(t) -%}
@@ -69,7 +79,7 @@ cards:
       {%- endmacro -%}
       {%- macro weather(w) -%}
       {%- set t_min, t_max = w.get('temperature'), w.get('temperature_max') -%}
-      {%- if t_min is number -%}{{ n(t_min) }}{{ ('–' ~ n(t_max)) if t_max is number and t_max - t_min >= 1 else '' }} °C · {% endif -%}
+      {%- if t_min is number -%}{{ temp(t_min) }}{{ ('–' ~ temp(t_max)) if t_max is number and t_max - t_min >= 1 else '' }} {{ U.temperature }} · {% endif -%}
       {%- set klass = w.get('precipitation_class') -%}
       {%- if w.get('precipitation') in ['expected', 'possible'] and klass -%}
       {{- L.classes.get(klass, klass) }}{{ L.possible if w.get('precipitation') == 'possible' else '' -}}
@@ -124,15 +134,15 @@ cards:
       {%- set carry, carry_optional = a.get('carry') or [], a.get('carry_optional') or [] -%}
       {%- if carry or carry_optional -%}
       {%- set back = a.get('return_ride') or {} -%}
-      <p><b>{{ L.carry }}</b> <small>({{ when(back.get('start'), false) }}{{ (' · ' ~ n(back.get('temperature')) ~ ' °C') if back.get('temperature') is number else '' }}{{ (' · ' ~ L.precipitation.get(back.get('precipitation'), '')) if back.get('precipitation') else '' }})</small>
+      <p><b>{{ L.carry }}</b> <small>({{ when(back.get('start'), false) }}{{ (' · ' ~ temp(back.get('temperature')) ~ ' ' ~ U.temperature) if back.get('temperature') is number else '' }}{{ (' · ' ~ L.precipitation.get(back.get('precipitation'), '')) if back.get('precipitation') else '' }})</small>
       {%- if carry -%}<br>{{ sorted_lines(carry, gear, a.get('carry_reasons') or {}) }}{%- endif -%}
       {{- ('<br><small>' ~ L.optional ~ ': ' ~ compact(carry_optional, gear, a.get('carry_reasons') or {}) ~ '</small>') if carry_optional else '' }}</p>
       {%- endif -%}
-      {%- set details = [L.wind ~ ' ' ~ n(w.get('wind_speed'), 0) ~ ' km/h' ~ ((', ' ~ L.gusts ~ ' ' ~ n(w.get('wind_gust'), 0)) if w.get('wind_gust') is number else '') ~ ((' (' ~ L.strong ~ ')') if w.get('strong_wind') else '')] -%}
+      {%- set details = [L.wind ~ ' ' ~ speed(w.get('wind_speed')) ~ ' ' ~ U.speed ~ ((', ' ~ L.gusts ~ ' ' ~ speed(w.get('wind_gust'))) if w.get('wind_gust') is number else '') ~ ((' (' ~ L.strong ~ ')') if w.get('strong_wind') else '')] -%}
       {%- set trace = (a.get('forecast') or []) | rejectattr('measured') | list -%}
       {%- if trace | count > 1 -%}
       {%- set t = namespace(l=[]) -%}
-      {%- for row in trace -%}{%- set t.l = t.l + [when(row.get('time'), false) ~ ' ' ~ n(row.get('temperature')) ~ ' °C' ~ ((' ' ~ n(row.get('precipitation')) ~ ' mm/h') if row.get('precipitation') is number and row.get('precipitation') > 0 else '')] -%}{%- endfor -%}
+      {%- for row in trace -%}{%- set t.l = t.l + [when(row.get('time'), false) ~ ' ' ~ temp(row.get('temperature')) ~ ' ' ~ U.temperature ~ ((' ' ~ rate(row.get('precipitation')) ~ ' ' ~ U.rate) if row.get('precipitation') is number and row.get('precipitation') > 0 else '')] -%}{%- endfor -%}
       {%- set details = details + [t.l | join(' → ')] -%}
       {%- endif -%}
       {%- if w.get('precipitation_probability') is number and w.get('precipitation_probability') > 0 -%}{%- set details = details + [L.risk ~ ' ' ~ n(w.get('precipitation_probability'), 0) ~ ' %'] -%}{%- endif -%}

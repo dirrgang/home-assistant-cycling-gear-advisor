@@ -52,6 +52,7 @@ Each is covered by a test in `tests/engine/test_edge_cases.py` unless noted.
 | The paired return ride is on the next day when the return time is not after the departure. | Night shifts; identical for day commutes. |
 | The state is cut to 255 characters with "…". | A longer state would be rejected by Home Assistant. |
 | English ids and attribute names (`recommended` instead of `empfohlen`, …). | Language-independent schema. |
+| Texts follow the Home Assistant unit system (°F, mph, in/h for US customary); attribute values stay metric. | Readable texts for imperial users; identical for metric (`test_us_customary_texts`). |
 
 ## Migration from the template implementation
 

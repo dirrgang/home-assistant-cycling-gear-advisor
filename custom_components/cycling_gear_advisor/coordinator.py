@@ -50,6 +50,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
 from .const import (
     CONF_GUST_ENTITY,
@@ -69,6 +70,7 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .engine.config import ConfigError, parse_time, schedule_from
+from .engine.messages import UnitSystem
 from .engine.models import Evaluation, RideKind
 from .engine.normalize import RawWeather, normalize, parse_datetime
 from .engine.recommend import evaluate
@@ -353,7 +355,14 @@ class AdvisorCoordinator(DataUpdateCoordinator[AdvisorData]):
             self.last_precipitation = evaluation.last_precipitation
             self._async_save()
         self._schedule_boundary(evaluation)
-        renderer = Renderer(config, self.hass.config.language, dt_util.get_default_time_zone())
+        units = (
+            UnitSystem.US_CUSTOMARY
+            if self.hass.config.units is US_CUSTOMARY_SYSTEM
+            else UnitSystem.METRIC
+        )
+        renderer = Renderer(
+            config, self.hass.config.language, dt_util.get_default_time_zone(), units
+        )
         rides = {
             kind: RenderedRide(
                 renderer.summary(evaluation.ride(kind)),

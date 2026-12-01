@@ -10,6 +10,7 @@ from datetime import UTC, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from custom_components.cycling_gear_advisor.engine.messages import UnitSystem
 from custom_components.cycling_gear_advisor.engine.models import (
     AdvisorConfig,
     Evaluation,
@@ -60,6 +61,7 @@ class Scenario:
     ) -> None:
         self.now = now
         self.language = language
+        self.units = UnitSystem.METRIC
         self.condition: str | None = condition
         self.reported_at: datetime | None = now
         self.attributes: dict[str, Any] = {
@@ -124,7 +126,7 @@ class Scenario:
     def result(self) -> dict[str, dict[str, Any]]:
         """Rendered state and attributes per ride, like the entities expose them."""
         evaluation = self.evaluation()
-        renderer = Renderer(self.config, self.language, TZ)
+        renderer = Renderer(self.config, self.language, TZ, self.units)
         result: dict[str, dict[str, Any]] = {}
         for name, ride in (
             ("now", evaluation.now),

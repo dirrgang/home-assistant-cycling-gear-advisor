@@ -3,13 +3,15 @@
 Home Assistant's translation files only cover fixed strings (config flow,
 entity names, enumerated states). Reasons and hints are composed at runtime
 from parameters, so they are rendered here in the configured Home Assistant
-language. Machine-readable ids are always provided next to the text.
+language and unit system. Machine-readable ids are always provided next to
+the text; attribute values stay metric.
 To add a language, add a catalog with the same keys; ``tests`` check that all
 catalogs are complete.
 """
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Final
 
 EN: Final[dict[str, str]] = {
@@ -136,6 +138,17 @@ DE: Final[dict[str, str]] = {
 
 CATALOGS: Final[dict[str, dict[str, str]]] = {"en": EN, "de": DE}
 DECIMAL_COMMA: Final[frozenset[str]] = frozenset({"de"})
+KMH_PER_MPH: Final = 1.609344
+MM_PER_INCH: Final = 25.4
+
+
+class UnitSystem(StrEnum):
+    """Units of values in texts; the engine and the attributes stay metric."""
+
+    METRIC = "metric"
+    """°C, km/h, mm/h"""
+    US_CUSTOMARY = "us_customary"
+    """°F, mph, in/h"""
 
 
 def base_language(language: str | None) -> str:
@@ -145,10 +158,11 @@ def base_language(language: str | None) -> str:
 
 
 class Messages:
-    """Formatting helper bound to one language."""
+    """Formatting helper bound to one language and unit system."""
 
-    def __init__(self, language: str | None) -> None:
+    def __init__(self, language: str | None, units: UnitSystem = UnitSystem.METRIC) -> None:
         self.language = base_language(language)
+        self.units = units
         self._catalog = CATALOGS[self.language]
 
     def text(self, key: str, **params: object) -> str:
@@ -166,17 +180,31 @@ class Messages:
             text = text.replace(".", ",")
         return text.replace("-", "−")
 
-    def celsius(self, value: float | None) -> str:
-        """Temperature with unit."""
-        return f"{self.number(value)} °C"
+    @property
+    def _us(self) -> bool:
+        return self.units is UnitSystem.US_CUSTOMARY
 
-    def speed(self, value: float | None) -> str:
-        """Wind speed with unit."""
-        return f"{self.number(value, 0)} km/h"
+    def temperature(self, celsius: float | None) -> str:
+        """Temperature (given in °C) with unit."""
+        if self._us:
+            fahrenheit = None if celsius is None else celsius * 9 / 5 + 32
+            return f"{self.number(fahrenheit, 0)} °F"
+        return f"{self.number(celsius)} °C"
 
-    def intensity(self, value: float | None) -> str:
-        """Precipitation intensity with unit."""
-        return f"{self.number(value)} mm/h"
+    def speed(self, kmh: float | None) -> str:
+        """Wind speed (given in km/h) with unit."""
+        if self._us:
+            return f"{self.number(None if kmh is None else kmh / KMH_PER_MPH, 0)} mph"
+        return f"{self.number(kmh, 0)} km/h"
+
+    def intensity(self, mm_per_hour: float | None) -> str:
+        """Precipitation intensity (given in mm/h) with unit."""
+        if not self._us:
+            return f"{self.number(mm_per_hour)} mm/h"
+        inches = None if mm_per_hour is None else mm_per_hour / MM_PER_INCH
+        if inches is not None and 0 < inches < 0.005:
+            return f"<{self.number(0.01, 2)} in/h"  # drizzle would round to "0"
+        return f"{self.number(inches, 2)} in/h"
 
     def percent(self, value: float | None) -> str:
         """Percentage with unit."""
