@@ -223,7 +223,8 @@ async def test_options_export_and_import(
     assert document["version"] == 1
     assert len(document["inventory"]) == 9
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"document": ""})
-    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["type"] is FlowResultType.ABORT  # nothing is saved
+    assert result["reason"] == "export_done"
 
     # keep only the rain jacket and make it recommended up to 20 °C
     jacket = next(i for i in document["inventory"] if i["id"] == "rain_jacket")
@@ -238,6 +239,9 @@ async def test_options_export_and_import(
         result["flow_id"], {"document": "inventory: [unclosed"}
     )
     assert result["errors"] == {"base": "invalid_yaml"}
+    assert result["description_placeholders"] == {
+        "detail": "line 1, column 21: expected ',' or ']', but got '<stream end>'"
+    }
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"document": "version: 99\ninventory: []"}
     )
@@ -266,7 +270,7 @@ async def test_subentry_add_and_edit(
         CONF_NAME: "Rain cape",
         "region": "torso",
         "enabled": True,
-        "temperature": {"zones": [{"level": "recommended", "above": 10, "up_to": 5}]},
+        "temperature": {"zones": [{"level": "Recommended", "above": 10, "up_to": 5}]},
         "precipitation": {
             "drizzle": "none",
             "light": "optional",
@@ -278,12 +282,13 @@ async def test_subentry_add_and_edit(
     }
     result = await hass.config_entries.subentries.async_configure(result["flow_id"], form)
     assert result["errors"] == {"base": "invalid_zone"}
-    form["temperature"] = {"zones": [{"level": "recommended", "up_to": 9}]}
+    form["temperature"] = {"zones": [{"level": "Recommended", "up_to": 9}]}
     result = await hass.config_entries.subentries.async_configure(result["flow_id"], form)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     subentry = next(s for s in loaded_entry.subentries.values() if s.unique_id == "rain_cape")
     assert subentry.title == "Rain cape"
+    assert subentry.data["temperature"] == [{"level": "recommended", "up_to": 9.0}]
     outbound = hass.states.get("sensor.commute_recommendation_outbound")
     assert "rain_cape" in outbound.attributes["recommended"]
 
@@ -302,6 +307,49 @@ async def test_subentry_add_and_edit(
     assert "rain_cape" not in outbound.attributes["recommended"]
 
 
+async def test_zone_levels_are_translated(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """Zone levels show translated labels (the frontend cannot translate them there)."""
+    for language, labels in (
+        ("en", ["Optional", "Recommended"]),
+        ("de", ["Optional", "Empfohlen"]),
+    ):
+        hass.config.language = language
+        gloves = next(s for s in loaded_entry.subentries.values() if s.unique_id == "gloves_thick")
+        result = await loaded_entry.start_subentry_reconfigure_flow(hass, gloves.subentry_id)
+        temperature = next(k for k in result["data_schema"].schema if k == "temperature")
+        section_schema = result["data_schema"].schema[temperature].schema.schema
+        zones_key = next(k for k in section_schema if k == "zones")
+        selector = section_schema[zones_key].config
+        assert selector["fields"]["level"]["selector"]["select"]["options"] == labels
+        suggested = zones_key.description["suggested_value"]
+        assert {zone["level"] for zone in suggested} <= set(labels)
+        assert suggested[0]["level"] == labels[1]  # stored key "recommended"
+        hass.config_entries.subentries.async_abort(result["flow_id"])
+
+
+async def test_renamed_gear_item(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    """*Rename* in the UI changes the subentry title only; it becomes the item's name."""
+    gaiter = next(s for s in loaded_entry.subentries.values() if s.unique_id == "neck_gaiter")
+    assert hass.config_entries.async_update_subentry(loaded_entry, gaiter, title="Buff")
+    await settle(hass, freezer)
+    outbound = hass.states.get("sensor.commute_recommendation_outbound")
+    assert outbound.attributes["gear"]["neck_gaiter"]["name"] == "Buff"
+    assert "Buff" in outbound.state
+    result = await loaded_entry.start_subentry_reconfigure_flow(hass, gaiter.subentry_id)
+    name = next(k for k in result["data_schema"].schema if k == CONF_NAME)
+    assert name.description["suggested_value"] == "Buff"
+    hass.config_entries.subentries.async_abort(result["flow_id"])
+    # an over-long title keeps the stored name instead of breaking the advisor
+    assert hass.config_entries.async_update_subentry(loaded_entry, gaiter, title="x" * 101)
+    await settle(hass, freezer)
+    outbound = hass.states.get("sensor.commute_recommendation_outbound")
+    assert outbound.attributes["gear"]["neck_gaiter"]["name"] == "Neck gaiter"
+
+
 async def test_subentry_remove(hass: HomeAssistant, loaded_entry: MockConfigEntry) -> None:
     """Deleting a gear item updates the recommendation."""
     jacket = next(s for s in loaded_entry.subentries.values() if s.unique_id == "rain_jacket")
@@ -316,9 +364,11 @@ def test_form_round_trip() -> None:
     from custom_components.cycling_gear_advisor.engine.config import gear_item_to_dict
     from custom_components.cycling_gear_advisor.engine.profiles import commuter_profile
 
+    levels = {"optional": "Optional", "recommended": "Empfohlen"}
     for item in commuter_profile("en"):
         stored = gear_item_to_dict(item)
         assert form_to_item(item.id, item_to_form(stored)) == stored
+        assert form_to_item(item.id, item_to_form(stored, levels), levels) == stored
 
 
 def test_unique_item_id() -> None:
@@ -327,3 +377,10 @@ def test_unique_item_id() -> None:
     assert unique_item_id("Lobster mitts", {"lobster_mitts"}) == "lobster_mitts_2"
     assert unique_item_id("Überschuhe", set()) == "uberschuhe"
     assert unique_item_id("!!!", set()) == "item"
+
+
+def test_yaml_error_without_location() -> None:
+    """Errors without a position (e.g. from a custom loader) keep their first line."""
+    from custom_components.cycling_gear_advisor.config_flow import _yaml_error
+
+    assert _yaml_error(yaml.YAMLError("unsupported\ndetails")) == "unsupported"

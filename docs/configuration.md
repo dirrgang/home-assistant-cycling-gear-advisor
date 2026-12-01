@@ -46,11 +46,11 @@ Each item is a subentry with these fields (stored with the keys in brackets):
 
 | Field | Meaning |
 | --- | --- |
-| Name (`name`), short name (`short_name`), icon (`icon`) | Display only. The id (`id`) is derived from the name when the item is created and never changes. |
+| Name (`name`), short name (`short_name`), icon (`icon`) | Display only. The id (`id`) is derived from the name when the item is created and never changes. *Rename* in the item's ⋮ menu changes the name as well (up to 100 characters); the short name stays. |
 | Body region (`region`) | `hands`, `head_neck`, `torso`, `legs`, `feet`, `other`. Display order, wind correction and hand-related hints use it. |
 | Enabled (`enabled`) | Disabled items are ignored without losing their rules. |
 | Note (`note`) | Optional comfort hint shown while the item is recommended (e.g. "glasses may fog up"). |
-| Temperature zones (`temperature`) | List of `{level, above, up_to}`. A zone applies when `above < T ≤ up_to`; an empty bound is open. On a shared boundary the colder zone wins. Overlapping zones: the stronger level wins. |
+| Temperature zones (`temperature`) | List of `{level, above, up_to}` (°C); the form lists each zone by its level, open it to see the bounds. A zone applies when `above < T ≤ up_to`; an empty bound is open. On a shared boundary the colder zone wins. Overlapping zones: the stronger level wins. |
 | Precipitation levels (`precipitation`) | Level per class `drizzle`, `light`, `moderate`, `heavy`. |
 | Wet road (`wet_road`) | Level when the road is estimated to be wet but no rain is expected (e.g. shoe covers). |
 | Alternative group (`group`), warmth (`warmth`) | Items in the same group replace each other; at most one is recommended – the warmest one that applies – the others become optional alternatives. Items without a group add to others. |

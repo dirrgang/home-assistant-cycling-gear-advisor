@@ -52,6 +52,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TimeSelector,
 )
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import slugify
 
 from .const import (
@@ -89,9 +90,10 @@ from .engine.config import (
 )
 from .engine.models import WET_CLASSES, BodyRegion, Level, Rules
 from .engine.profiles import PROFILE_COMMUTER, PROFILES, profile
-from .settings import advisor_config, commute_days, duration_min
+from .settings import advisor_config, commute_days, duration_min, item_data
 
 LEVELS = [level.key for level in Level]
+ZONE_LEVELS = [Level.OPTIONAL.key, Level.RECOMMENDED.key]
 REGIONS = [region.value for region in BodyRegion]
 WEEKDAYS = [str(day) for day in range(1, 8)]
 DOCUMENT = "document"
@@ -221,8 +223,20 @@ def _level_selector() -> SelectSelector:
     )
 
 
-def _gear_schema() -> vol.Schema:
-    zone_level = {"select": {"options": ["optional", "recommended"], "translation_key": "level"}}
+async def zone_level_labels(hass: HomeAssistant) -> dict[str, str]:
+    """Translated names of the zone levels (key → label) in the Home Assistant language.
+
+    The frontend does not translate select options inside an object selector, neither in
+    its add/edit dialog nor in the list, so the zone level uses the labels as values;
+    ``form_to_item``/``item_to_form`` map them to the stored keys.
+    """
+    translations = await async_get_translations(hass, hass.config.language, "selector", {DOMAIN})
+    prefix = f"component.{DOMAIN}.selector.level.options."
+    return {key: translations.get(prefix + key) or key for key in ZONE_LEVELS}
+
+
+def _gear_schema(levels: Mapping[str, str]) -> vol.Schema:
+    zone_level = {"select": {"options": [levels[key] for key in ZONE_LEVELS]}}
     zone_temperature = {
         "number": {"min": -40, "max": 50, "step": 0.5, "mode": "box", "unit_of_measurement": "°C"}
     }
@@ -318,8 +332,11 @@ def _validate_ride(user_input: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def form_to_item(item_id: str, form: Mapping[str, Any]) -> dict[str, Any]:
-    """Stored gear item from the subentry form."""
+def form_to_item(
+    item_id: str, form: Mapping[str, Any], levels: Mapping[str, str] | None = None
+) -> dict[str, Any]:
+    """Stored gear item from the subentry form (``levels``: zone level key → label)."""
+    keys: dict[Any, str] = {label: key for key, label in (levels or {}).items()}
     temperature = form.get(TEMPERATURE) or {}
     precipitation = form.get(PRECIPITATION) or {}
     alternative = form.get(ALTERNATIVE) or {}
@@ -331,7 +348,12 @@ def form_to_item(item_id: str, form: Mapping[str, Any]) -> dict[str, Any]:
         "region": form.get("region"),
         "enabled": form.get("enabled", True),
         "note": form.get("note"),
-        "temperature": list(temperature.get(ZONES) or []),
+        "temperature": [
+            {**zone, "level": keys.get(zone.get("level"), zone.get("level"))}
+            if isinstance(zone, Mapping)
+            else zone
+            for zone in temperature.get(ZONES) or []
+        ],
         "precipitation": {k.key: precipitation.get(k.key, "none") for k in WET_CLASSES},
         "wet_road": precipitation.get(WET_ROAD, "none"),
         "group": alternative.get(GROUP),
@@ -339,14 +361,22 @@ def form_to_item(item_id: str, form: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def item_to_form(data: Mapping[str, Any]) -> dict[str, Any]:
-    """Subentry form values of a stored gear item."""
+def item_to_form(
+    data: Mapping[str, Any], levels: Mapping[str, str] | None = None
+) -> dict[str, Any]:
+    """Subentry form values of a stored gear item (``levels``: zone level key → label)."""
+    labels = levels or {}
     precipitation = data.get("precipitation") or {}
     form: dict[str, Any] = {
         CONF_NAME: data.get("name"),
         "region": data.get("region"),
         "enabled": data.get("enabled", True),
-        TEMPERATURE: {ZONES: list(data.get("temperature") or [])},
+        TEMPERATURE: {
+            ZONES: [
+                {**zone, "level": labels.get(zone.get("level"), zone.get("level"))}
+                for zone in data.get("temperature") or []
+            ]
+        },
         PRECIPITATION: {
             **{k.key: precipitation.get(k.key, "none") for k in WET_CLASSES},
             WET_ROAD: data.get("wet_road", "none"),
@@ -375,6 +405,15 @@ def unique_item_id(name: str, existing: set[str]) -> str:
 
 def _error(err: ConfigError) -> tuple[dict[str, str], dict[str, str]]:
     return {"base": err.key}, {"detail": err.detail}
+
+
+def _yaml_error(err: yaml.YAMLError) -> str:
+    """Short location and reason of a YAML syntax error."""
+    mark = getattr(err, "problem_mark", None)
+    problem = getattr(err, "problem", None) or str(err).splitlines()[0]
+    if mark is None:
+        return str(problem)[:300]
+    return f"line {mark.line + 1}, column {mark.column + 1}: {problem}"[:300]
 
 
 # ---------------------------------------------------------------- config flow
@@ -563,7 +602,7 @@ class OptionsFlowHandler(OptionsFlow):
     ) -> ConfigFlowResult:
         """Show schedule, rules and inventory as YAML for backup or sharing."""
         if user_input is not None:
-            return self.async_create_entry(data=dict(self.config_entry.options))
+            return self.async_abort(reason="export_done")
         entry = self.config_entry
         schedule = schedule_from(
             None, None, duration_min(entry.options), commute_days(entry.options)
@@ -585,7 +624,7 @@ class OptionsFlowHandler(OptionsFlow):
             try:
                 parsed = yaml.safe_load(user_input[DOCUMENT])
             except yaml.YAMLError as err:
-                errors, placeholders = {"base": "invalid_yaml"}, {"detail": str(err)[:300]}
+                errors, placeholders = {"base": "invalid_yaml"}, {"detail": _yaml_error(err)}
             else:
                 try:
                     document = import_document(parsed)
@@ -633,12 +672,13 @@ class GearItemSubentryFlow(ConfigSubentryFlow):
         """Add a gear item."""
         errors: dict[str, str] = {}
         placeholders = {"detail": ""}
+        levels = await zone_level_labels(self.hass)
         if user_input is not None:
             entry = self._get_entry()
             existing = {s.unique_id for s in entry.subentries.values() if s.unique_id}
             item_id = unique_item_id(str(user_input.get(CONF_NAME, "")), existing)
             try:
-                item = gear_item_from_dict(form_to_item(item_id, user_input))
+                item = gear_item_from_dict(form_to_item(item_id, user_input, levels))
             except ConfigError as err:
                 errors, placeholders = _error(err)
             else:
@@ -647,7 +687,7 @@ class GearItemSubentryFlow(ConfigSubentryFlow):
                 )
         return self.async_show_form(
             step_id="user",
-            data_schema=self.add_suggested_values_to_schema(_gear_schema(), user_input or {}),
+            data_schema=self.add_suggested_values_to_schema(_gear_schema(levels), user_input or {}),
             errors=errors,
             description_placeholders=placeholders,
         )
@@ -660,9 +700,10 @@ class GearItemSubentryFlow(ConfigSubentryFlow):
         subentry = self._get_reconfigure_subentry()
         errors: dict[str, str] = {}
         placeholders = {"detail": ""}
+        levels = await zone_level_labels(self.hass)
         if user_input is not None:
             try:
-                item = gear_item_from_dict(form_to_item(subentry.data["id"], user_input))
+                item = gear_item_from_dict(form_to_item(subentry.data["id"], user_input, levels))
             except ConfigError as err:
                 errors, placeholders = _error(err)
             else:
@@ -672,7 +713,7 @@ class GearItemSubentryFlow(ConfigSubentryFlow):
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
-                _gear_schema(), user_input or item_to_form(subentry.data)
+                _gear_schema(levels), user_input or item_to_form(item_data(subentry), levels)
             ),
             errors=errors,
             description_placeholders=placeholders,
