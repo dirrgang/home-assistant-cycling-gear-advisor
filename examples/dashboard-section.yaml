@@ -1,13 +1,21 @@
 # Cycling Gear Advisor – example dashboard section (native cards only).
 #
 # Setup: open a dashboard with the "Sections" layout → Edit → ⋮ → Raw configuration
-# editor, and paste this block as a new entry under `sections:` of a view.
-# If you named your advisor differently, replace `cycling_gear_advisor` (entity id
-# prefix) in the badges and in the `advisor` variable of the markdown card.
+# editor, and paste this block as a new entry under `sections:` of a view. Then:
+#
+# 1. Badges: entity ids follow the advisor's name and the Home Assistant language at
+#    the time the advisor was added, e.g. `time.cycling_gear_advisor_outbound_departure`
+#    (English, default name) or `time.fahrrad_abfahrt_hinfahrt` (German, named
+#    "Fahrrad"). Copy yours from Settings → Devices & services → Cycling Gear Advisor.
+# 2. Markdown card: it finds the recommendation sensors by their `ride` attribute, so
+#    their entity ids do not matter. With several advisors, set `advisor` to the
+#    title of the one to show; with one, keep the integration domain.
+# 3. Translate the few labels in `L` for your dashboard, including the decimal
+#    separator (`,` in German).
 #
 # The card only reads the entities of the integration; the integration does not
 # depend on it. Texts of reasons and hints come from the integration in the Home
-# Assistant language; translate the few labels in `L` for your dashboard.
+# Assistant language.
 type: grid
 cards:
   - type: heading
@@ -35,6 +43,7 @@ cards:
     content: |-
       {%- set advisor = 'cycling_gear_advisor' -%}
       {%- set L = {
+        'decimal': '.',
         'now': 'Now', 'outbound': 'Outbound', 'return': 'Return',
         'unavailable': 'not available', 'nothing': 'No additional gear needed.',
         'optional': 'Optional', 'alternative': 'alternative', 'possible': ' possible',
@@ -50,7 +59,7 @@ cards:
       } -%}
       {%- set REGIONS = ['hands', 'head_neck', 'torso', 'legs', 'feet', 'other'] -%}
       {%- macro n(value, digits=1) -%}
-      {{- ('%g' | format(value | round(digits))) | replace('-', '−') if value is number else '–' -}}
+      {{- ('%g' | format(value | round(digits))) | replace('.', L.decimal) | replace('-', '−') if value is number else '–' -}}
       {%- endmacro -%}
       {%- macro when(iso, with_day) -%}
       {%- set t = as_datetime(iso, none) if iso else none -%}
@@ -86,17 +95,18 @@ cards:
       {%- endfor -%}{%- endfor -%}
       {{- out.l | join('<br>') -}}
       {%- endmacro -%}
-      {%- set rides = [('now', 'recommendation_now'), ('outbound', 'recommendation_outbound'), ('return', 'recommendation_return')] -%}
+      {%- set sensors = integration_entities(advisor) | select('match', 'sensor[.]') | expand | selectattr('attributes.ride', 'defined') | list -%}
+      {%- set rides = ['now', 'outbound', 'return'] -%}
       {%- set next = namespace(ride='now', ts=none) -%}
-      {%- for ride, key in rides if ride != 'now' -%}
-      {%- set s = states.sensor[advisor ~ '_' ~ key] -%}
+      {%- for ride in rides if ride != 'now' -%}
+      {%- set s = sensors | selectattr('attributes.ride', 'eq', ride) | first | default(none) -%}
       {%- if s is not none and s.attributes.get('status') in ['ok', 'uncertain'] -%}
       {%- set ts = as_timestamp((s.attributes.get('window') or {}).get('start'), none) -%}
       {%- if ts is number and (next.ts is none or ts < next.ts) -%}{%- set next.ride, next.ts = ride, ts -%}{%- endif -%}
       {%- endif -%}
       {%- endfor -%}
-      {%- for ride, key in rides -%}
-      {%- set s = states.sensor[advisor ~ '_' ~ key] -%}
+      {%- for ride in rides -%}
+      {%- set s = sensors | selectattr('attributes.ride', 'eq', ride) | first | default(none) -%}
       {%- if s is none or s.state in ['unknown', 'unavailable'] -%}
       <details><summary><b>{{ L[ride] }}</b> · {{ L.unavailable }}</summary></details>
       {%- else -%}

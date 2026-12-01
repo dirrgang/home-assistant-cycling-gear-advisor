@@ -23,18 +23,24 @@ def _cards() -> list[dict[str, Any]]:
     return yaml.safe_load(EXAMPLE.read_text(encoding="utf-8"))["cards"]
 
 
-def _render(hass: HomeAssistant) -> str:
+def _render(hass: HomeAssistant, **settings: str) -> str:
+    """Render the markdown card; ``settings`` replace its variables (as a user would)."""
     content = next(c["content"] for c in _cards() if c["type"] == "markdown")
+    for old, new in settings.items():
+        assert old in content, old
+        content = content.replace(old, new)
     return Template(content, hass).async_render(strict=True, parse_result=False)
 
 
-async def _setup(hass: HomeAssistant) -> MockConfigEntry:
+async def _setup(
+    hass: HomeAssistant, title: str = "Cycling Gear Advisor", **options: Any
+) -> MockConfigEntry:
     entry = MockConfigEntry(
         domain=DOMAIN,
-        title="Cycling Gear Advisor",
+        title=title,
         data={CONF_WEATHER_ENTITY: WEATHER_ID},
-        options=entry_options(),
-        subentries_data=gear_subentries(),
+        options=entry_options(**options),
+        subentries_data=gear_subentries(hass.config.language),
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -90,6 +96,36 @@ async def test_card_without_forecast(
     _clean(html)
     assert "Hourly forecast only reaches until" in html
     assert "<details open><summary><b>Now</b>" in html
+
+
+async def test_card_in_another_language(hass: HomeAssistant, weather: FakeWeather) -> None:
+    """German entity ids: the card finds the sensors by their ``ride`` attribute."""
+    hass.config.language = "de"
+    weather.set_forecast(START, temperature=2.5)
+    await _setup(hass, title="Fahrrad")
+    assert hass.states.get("sensor.fahrrad_empfehlung_jetzt") is not None
+    assert hass.states.get("sensor.cycling_gear_advisor_recommendation_now") is None
+    html = _render(hass, **{"'decimal': '.'": "'decimal': ','"})
+    _clean(html)
+    assert "not available" not in html
+    assert html.count("<details") == 3
+    assert "<details open><summary><b>Outbound</b> · Tue 08:00 · 2,5 °C · dry" in html
+    # Reason texts come from the integration in German, with the same separator.
+    assert "Handschuhe" in html
+    assert "2,5 °C" in html
+    assert "2.5" not in html
+
+
+async def test_card_selects_one_of_several_advisors(
+    hass: HomeAssistant, weather: FakeWeather
+) -> None:
+    """With several advisors, the card shows the one whose title is set."""
+    await _setup(hass)
+    await _setup(hass, title="Weekend", outbound_time="09:15:00")
+    html = _render(hass, **{"set advisor = 'cycling_gear_advisor'": "set advisor = 'Weekend'"})
+    _clean(html)
+    assert "<b>Outbound</b> · Tue 09:15" in html
+    assert "08:00" not in html
 
 
 async def test_card_with_missing_entities(hass: HomeAssistant) -> None:
