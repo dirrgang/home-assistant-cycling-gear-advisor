@@ -19,7 +19,7 @@
       },
       "ride": {
         "title": "Commute",
-        "description": "Departure times can be changed later at any time with the departure time entities. {detail}",
+        "description": "Departure times can be changed later at any time with the departure time entities.\n\n{detail}",
         "data": {
           "outbound_time": "Outbound departure",
           "return_time": "Return departure",
@@ -69,7 +69,7 @@
       "step": {
         "user": {
           "title": "Add gear item",
-          "description": "Describe one piece of your own gear and when it should be worn. Temperature zones apply when above < temperature ≤ up to; leave a bound empty for an open range. {detail}",
+          "description": "Describe one piece of your own gear and when it should be worn. Temperature zones apply when above < temperature ≤ up to; leave a bound empty for an open range.\n\n{detail}",
           "data": {
             "name": "Name",
             "short_name": "Short name",
@@ -116,7 +116,7 @@
         },
         "reconfigure": {
           "title": "Edit gear item",
-          "description": "Temperature zones apply when above < temperature ≤ up to; leave a bound empty for an open range. {detail}",
+          "description": "Temperature zones apply when above < temperature ≤ up to; leave a bound empty for an open range.\n\n{detail}",
           "data": {
             "name": "Name",
             "short_name": "Short name",
@@ -199,7 +199,7 @@
       },
       "rules": {
         "title": "Rule thresholds",
-        "description": "Calibrate the rules to your own experience. Units: °C, km/h, mm/h, %. {detail}",
+        "description": "Calibrate the rules to your own experience. Units: °C, km/h, mm/h, %.\n\n{detail}",
         "sections": {
           "precipitation": {
             "name": "Precipitation",
@@ -252,7 +252,7 @@
       },
       "import_document": {
         "title": "Import configuration",
-        "description": "Paste a document from \"Export configuration\". It replaces ride duration, commute days, rules and all gear items. {detail}",
+        "description": "Paste a document from \"Export configuration\". It replaces ride duration, commute days, rules and all gear items.\n\n{detail}",
         "data": {
           "document": "Configuration"
         }
@@ -273,6 +273,9 @@
       "missing_name": "A gear item has no name.",
       "text_too_long": "A text is too long.",
       "duplicate_id": "Two gear items have the same id."
+    },
+    "abort": {
+      "export_done": "Nothing was changed."
     }
   },
   "selector": {
@@ -313,8 +316,8 @@
     "temperature_zone": {
       "fields": {
         "level": "Level",
-        "above": "Above (°C)",
-        "up_to": "Up to (°C)"
+        "above": "Above",
+        "up_to": "Up to"
       }
     }
   },

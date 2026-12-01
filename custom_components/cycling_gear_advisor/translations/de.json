@@ -19,7 +19,7 @@
       },
       "ride": {
         "title": "Arbeitsweg",
-        "description": "Die Abfahrtszeiten lassen sich später jederzeit über die Abfahrtszeit-Entitäten ändern. {detail}",
+        "description": "Die Abfahrtszeiten lassen sich später jederzeit über die Abfahrtszeit-Entitäten ändern.\n\n{detail}",
         "data": {
           "outbound_time": "Abfahrt Hinfahrt",
           "return_time": "Abfahrt Rückfahrt",
@@ -69,7 +69,7 @@
       "step": {
         "user": {
           "title": "Ausrüstung hinzufügen",
-          "description": "Beschreibe einen Gegenstand deiner eigenen Ausrüstung und wann er getragen werden soll. Temperaturzonen gelten für über < Temperatur ≤ bis; eine leere Grenze ist offen. {detail}",
+          "description": "Beschreibe einen Gegenstand deiner eigenen Ausrüstung und wann er getragen werden soll. Temperaturzonen gelten für über < Temperatur ≤ bis; eine leere Grenze ist offen.\n\n{detail}",
           "data": {
             "name": "Name",
             "short_name": "Kurzname",
@@ -116,7 +116,7 @@
         },
         "reconfigure": {
           "title": "Ausrüstung bearbeiten",
-          "description": "Temperaturzonen gelten für über < Temperatur ≤ bis; eine leere Grenze ist offen. {detail}",
+          "description": "Temperaturzonen gelten für über < Temperatur ≤ bis; eine leere Grenze ist offen.\n\n{detail}",
           "data": {
             "name": "Name",
             "short_name": "Kurzname",
@@ -199,7 +199,7 @@
       },
       "rules": {
         "title": "Regelgrenzwerte",
-        "description": "Kalibriere die Regeln nach deinen eigenen Erfahrungen. Einheiten: °C, km/h, mm/h, %. {detail}",
+        "description": "Kalibriere die Regeln nach deinen eigenen Erfahrungen. Einheiten: °C, km/h, mm/h, %.\n\n{detail}",
         "sections": {
           "precipitation": {
             "name": "Niederschlag",
@@ -252,7 +252,7 @@
       },
       "import_document": {
         "title": "Konfiguration importieren",
-        "description": "Füge ein Dokument aus „Konfiguration exportieren“ ein. Es ersetzt Fahrtdauer, Pendeltage, Regeln und alle Ausrüstungsgegenstände. {detail}",
+        "description": "Füge ein Dokument aus „Konfiguration exportieren“ ein. Es ersetzt Fahrtdauer, Pendeltage, Regeln und alle Ausrüstungsgegenstände.\n\n{detail}",
         "data": {
           "document": "Konfiguration"
         }
@@ -273,6 +273,9 @@
       "missing_name": "Ein Ausrüstungsgegenstand hat keinen Namen.",
       "text_too_long": "Ein Text ist zu lang.",
       "duplicate_id": "Zwei Ausrüstungsgegenstände haben dieselbe ID."
+    },
+    "abort": {
+      "export_done": "Es wurde nichts geändert."
     }
   },
   "selector": {
@@ -313,8 +316,8 @@
     "temperature_zone": {
       "fields": {
         "level": "Stufe",
-        "above": "Über (°C)",
-        "up_to": "Bis (°C)"
+        "above": "Über",
+        "up_to": "Bis"
       }
     }
   },

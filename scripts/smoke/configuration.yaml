@@ -12,9 +12,6 @@ homeassistant:
   language: en
   currency: EUR
 
-http:
-  server_port: 8123
-
 frontend:
 config:
 logger:

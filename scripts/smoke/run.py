@@ -274,7 +274,9 @@ class Smoke:
                 "name": "Rain cape",
                 "region": "torso",
                 "enabled": True,
-                "temperature": {"zones": [{"level": "optional", "up_to": 5}]},
+                # Zone levels are sent as their labels (the frontend cannot translate
+                # select options inside the zone list); stored data keeps the keys.
+                "temperature": {"zones": [{"level": "Optional", "up_to": 5}]},
                 "precipitation": {
                     "drizzle": "none",
                     "light": "recommended",
