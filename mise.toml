@@ -51,6 +51,11 @@ run = "uv run --no-sync pytest tests/differential -p no:cacheprovider -q"
 description = "Run the official hassfest validator image against this repository"
 run = "docker run --rm -v \"$PWD:/github/workspace\" ghcr.io/home-assistant/hassfest"
 
+[tasks.hooks]
+description = "Run all prek hooks on all files (private-data guard, file checks, zizmor)"
+depends = ["sync"]
+run = "prek run --all-files --show-diff-on-failure"
+
 [tasks.check]
 description = "Run all quality gates"
 depends = ["lint", "typecheck", "test"]

@@ -16,6 +16,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       UV_CACHE_DIR: /tmp/.uv-cache
     steps:
@@ -25,7 +26,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up mise
-        uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde # v5.2.1
+        uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
         with:
           version: "2026.10.23"
 
@@ -37,8 +38,18 @@ jobs:
           restore-keys: |
             uv-${{ runner.os }}-
 
+      - name: Record toolchain versions
+        run: |
+          mise --version
+          python --version
+          uv --version
+          prek --version
+
       - name: Lint, type check and test
         run: mise run check
+
+      - name: Run hooks (private-data guard, file checks, zizmor)
+        run: mise run hooks
 
       - name: Minimize uv cache
         if: always()

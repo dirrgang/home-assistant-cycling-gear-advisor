@@ -4,8 +4,11 @@
    checkout (Home Assistant's test harness does not run on native Windows).
 2. Make focused changes with type annotations; keep the engine free of Home Assistant
    imports.
-3. Run `mise run check` (Ruff, strict mypy, pytest with coverage). `mise run fix`
-   applies formatting. `mise run hassfest` validates the integration with Docker.
+3. Run `mise run check` (Ruff, strict mypy, pytest with the coverage floor from
+   `pyproject.toml`) and `mise run hooks` (the Git hooks CI runs: a guard against
+   committing Home Assistant storage, secrets, logs or diagnostics downloads, private
+   key detection, file checks and zizmor for workflows). `mise run fix` applies
+   formatting. `mise run hassfest` validates the integration with Docker.
 4. Add tests for behaviour changes and update the documentation in `docs/`.
 
 ## Issues and pull requests
