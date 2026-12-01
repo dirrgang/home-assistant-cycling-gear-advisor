@@ -78,8 +78,8 @@ rules:
   icon-translations: done
   reconfiguration-flow: done
   repair-issues:
-    status: todo
-    comment: A missing weather entity is reported in the attributes, not yet as a repair issue.
+    status: done
+    comment: A weather entity that is missing or provides no hourly forecast for over an hour raises a fixable issue.
   stale-devices:
     status: exempt
     comment: One service device per config entry, removed with the entry.

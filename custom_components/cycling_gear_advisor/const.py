@@ -21,6 +21,12 @@ UPDATE_INTERVAL: Final = timedelta(minutes=15)
 # Shorter interval while the weather entity has no forecast yet (e.g. right after start).
 FORECAST_RETRY_INTERVAL: Final = timedelta(minutes=2)
 STORAGE_VERSION: Final = 1
+# A missing weather entity or hourly forecast becomes a repair issue only after this
+# delay, so startup and short provider outages do not raise one.
+SOURCE_ISSUE_DELAY: Final = timedelta(hours=1)
+# Repair issue translation keys (one issue per entry, see coordinator).
+ISSUE_WEATHER_MISSING: Final = "weather_entity_missing"
+ISSUE_NO_HOURLY_FORECAST: Final = "no_hourly_forecast"
 
 # Config entry data (the weather sources).
 CONF_WEATHER_ENTITY: Final = "weather_entity"

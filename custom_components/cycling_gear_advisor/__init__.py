@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
-from .const import CONFIG_VERSION, LOGGER, PLATFORMS, STORAGE_VERSION
-from .coordinator import AdvisorConfigEntry, AdvisorCoordinator, storage_key
+from .const import CONFIG_VERSION, DOMAIN, LOGGER, PLATFORMS, STORAGE_VERSION
+from .coordinator import AdvisorConfigEntry, AdvisorCoordinator, source_issue_id, storage_key
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AdvisorConfigEntry) -> bool:
@@ -21,12 +22,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: AdvisorConfigEntry) -> b
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: AdvisorConfigEntry) -> bool:
-    """Unload a config entry; listeners are removed via ``async_on_unload``."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    """Unload a config entry; listeners are removed via ``async_on_unload``.
+
+    The weather-source repair issue goes with it (disabled or removed entry); after a
+    reload the coordinator raises it again if the problem persists.
+    """
+    if unloaded := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        ir.async_delete_issue(hass, DOMAIN, source_issue_id(entry.entry_id))
+    return unloaded
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: AdvisorConfigEntry) -> None:
-    """Delete the persistent state of a removed entry."""
+    """Delete the persistent state and the repair issue of a removed entry."""
+    ir.async_delete_issue(hass, DOMAIN, source_issue_id(entry.entry_id))
     await Store[dict[str, object]](
         hass, STORAGE_VERSION, storage_key(entry.entry_id)
     ).async_remove()

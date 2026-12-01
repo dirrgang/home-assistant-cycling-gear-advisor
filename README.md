@@ -29,7 +29,8 @@ jacket, overshoes come along when the road is still wet.
   separated from comfort (ventilation, spray, cold hands, wet gloves, item notes).
   Estimates are labelled as such.
 - **Data quality**: missing, stale or partial data and unknown units are reported and
-  never read as "calm" or "dry".
+  never read as "calm" or "dry"; a weather source that stops working raises a repair
+  issue.
 - **Native entities**: recommendation sensors with a documented, stable attribute
   schema; departure times as `time` entities you can change from a dashboard.
 - English and German; no cloud service besides your weather integration, no LLM.

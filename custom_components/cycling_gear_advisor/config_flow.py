@@ -109,7 +109,8 @@ WARMTH = "warmth"
 # --------------------------------------------------------------------- schemas
 
 
-def _sources_schema(include_name: bool) -> vol.Schema:
+def sources_schema(include_name: bool) -> vol.Schema:
+    """Weather sources form (setup, reconfigure and the weather-source repair)."""
     fields: dict[Any, Any] = {}
     if include_name:
         fields[vol.Required(CONF_NAME, default=DEFAULT_NAME)] = TextSelector()
@@ -288,7 +289,8 @@ def _document_schema() -> vol.Schema:
 # ------------------------------------------------------------------- helpers
 
 
-def _validate_sources(hass: HomeAssistant, user_input: Mapping[str, Any]) -> dict[str, str]:
+def validate_sources(hass: HomeAssistant, user_input: Mapping[str, Any]) -> dict[str, str]:
+    """Form errors for the weather sources (empty when valid)."""
     errors: dict[str, str] = {}
     weather = hass.states.get(user_input[CONF_WEATHER_ENTITY])
     if weather is None:
@@ -407,7 +409,7 @@ class CyclingGearAdvisorConfigFlow(ConfigFlow, domain=DOMAIN):
         """Choose the weather entity and optional extra sources."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            errors = _validate_sources(self.hass, user_input)
+            errors = validate_sources(self.hass, user_input)
             if not errors:
                 self._title = str(user_input.pop(CONF_NAME, DEFAULT_NAME)).strip() or DEFAULT_NAME
                 self._data = user_input
@@ -415,7 +417,7 @@ class CyclingGearAdvisorConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(
-                _sources_schema(include_name=True), user_input or {}
+                sources_schema(include_name=True), user_input or {}
             ),
             errors=errors,
         )
@@ -479,13 +481,13 @@ class CyclingGearAdvisorConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
-            errors = _validate_sources(self.hass, user_input)
+            errors = validate_sources(self.hass, user_input)
             if not errors:
                 return self.async_update_reload_and_abort(entry, data=user_input)
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
-                _sources_schema(include_name=False), user_input or entry.data
+                sources_schema(include_name=False), user_input or entry.data
             ),
             errors=errors,
         )

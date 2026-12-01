@@ -8,6 +8,9 @@ There is no polling of an external API. The coordinator re-evaluates
 * when a departure time, the options or the gear inventory change,
 * once Home Assistant has started (weather integrations may load later),
 * every 2 minutes instead of 15 while the hourly forecast is still missing.
+
+A weather entity that is missing or provides no hourly forecast for longer than
+``SOURCE_ISSUE_DELAY`` raises a repair issue; it is removed once the source works.
 """
 
 from __future__ import annotations
@@ -37,6 +40,7 @@ from homeassistant.core import (
     callback,
 )
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import (
     async_track_point_in_utc_time,
@@ -57,7 +61,10 @@ from .const import (
     DEFAULT_RETURN_TIME,
     DOMAIN,
     FORECAST_RETRY_INTERVAL,
+    ISSUE_NO_HOURLY_FORECAST,
+    ISSUE_WEATHER_MISSING,
     LOGGER,
+    SOURCE_ISSUE_DELAY,
     STORAGE_VERSION,
     UPDATE_INTERVAL,
 )
@@ -92,6 +99,11 @@ def storage_key(entry_id: str) -> str:
     return f"{DOMAIN}.{entry_id}"
 
 
+def source_issue_id(entry_id: str) -> str:
+    """Id of the repair issue for the weather source of an entry."""
+    return f"weather_source_{entry_id}"
+
+
 class AdvisorCoordinator(DataUpdateCoordinator[AdvisorData]):
     """Evaluates the configured rides."""
 
@@ -117,6 +129,7 @@ class AdvisorCoordinator(DataUpdateCoordinator[AdvisorData]):
         self.last_precipitation: datetime | None = None
         self._unsub_boundary: CALLBACK_TYPE | None = None
         self._forecast_error_logged = False
+        self._source_problem_since: datetime | None = None
         self._settings = self._settings_snapshot()
 
     # ------------------------------------------------------------ lifecycle
@@ -285,6 +298,35 @@ class AdvisorCoordinator(DataUpdateCoordinator[AdvisorData]):
             last_precipitation=self.last_precipitation,
         )
 
+    @callback
+    def _async_update_source_issue(self, raw: RawWeather) -> None:
+        """Raise or clear the repair issue for a missing weather entity or forecast."""
+        entry = self.config_entry
+        weather_id: str = entry.data[CONF_WEATHER_ENTITY]
+        issue_id = source_issue_id(entry.entry_id)
+        if self.hass.states.get(weather_id) is None:
+            key, severity = ISSUE_WEATHER_MISSING, ir.IssueSeverity.ERROR
+        elif not raw.forecast:
+            key, severity = ISSUE_NO_HOURLY_FORECAST, ir.IssueSeverity.WARNING
+        else:
+            self._source_problem_since = None
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        if self._source_problem_since is None:
+            self._source_problem_since = raw.now
+        if raw.now - self._source_problem_since < SOURCE_ISSUE_DELAY:
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            data={"entry_id": entry.entry_id},
+            is_fixable=True,
+            severity=severity,
+            translation_key=key,
+            translation_placeholders={"name": entry.title, "entity_id": weather_id},
+        )
+
     async def _async_update_data(self) -> AdvisorData:
         entry = self.config_entry
         try:
@@ -303,6 +345,7 @@ class AdvisorCoordinator(DataUpdateCoordinator[AdvisorData]):
             ) from err
         now = dt_util.now().replace(microsecond=0)
         raw = await self._async_raw_weather(now)
+        self._async_update_source_issue(raw)
         weather = normalize(raw, config.rules)
         evaluation = evaluate(config, schedule, weather)
         self.update_interval = UPDATE_INTERVAL if weather.hours else FORECAST_RETRY_INTERVAL

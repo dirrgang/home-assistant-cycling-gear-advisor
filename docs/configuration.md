@@ -23,6 +23,13 @@ be set up independently.
 Units of the weather entity are converted: °C/°F/K, km/h, m/s, mph, kn, ft/s and
 Beaufort, mm/cm/in. Internally and in attributes everything is °C, km/h, mm/h and %.
 
+If the weather entity no longer exists (removed or renamed) or provides no hourly
+forecast for over an hour, a repair issue appears under *Settings → System → Repairs*
+(*Weather entity not found* is an error, *No hourly forecast* a warning). Its fix
+opens the weather source form; saving reloads the advisor. The issue disappears by
+itself once the source works again. Shorter gaps, e.g. while Home Assistant starts,
+only show up as data-quality problems in the recommendation attributes.
+
 ## Ride settings
 
 | Option | Default | Notes |

@@ -304,7 +304,14 @@ class Smoke:
                 "integration": [DOMAIN],
             }
             for language in ("en", "de")
-            for category in ("config", "config_subentries", "options", "entity", "selector")
+            for category in (
+                "config",
+                "config_subentries",
+                "options",
+                "entity",
+                "selector",
+                "issues",
+            )
         ]
         for message, reply in zip(messages, await self.websocket(messages), strict=True):
             resources = reply.get("result", {}).get("resources", {})
