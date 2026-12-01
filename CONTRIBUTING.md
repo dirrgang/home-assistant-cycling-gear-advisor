@@ -32,6 +32,15 @@ squash-merged and the PR title becomes the commit on `main`, so give it a
 The pinned test harness may lag behind the newest Home Assistant release; the version
 in `uv.lock` is the tested one.
 
+### Smoke test
+
+`mise run smoke` installs the integration from the working tree into an isolated Home
+Assistant container with synthetic data and checks setup, entities, options and
+gear-item forms, translations, the example dashboard card, restart persistence and
+removal (`scripts/smoke/`). It needs Docker and pulls the pinned image; set `HA_IMAGE`
+to test another release. Run it before a release and after Home Assistant updates –
+the pinned test harness may lag behind the current Home Assistant release.
+
 ## Privacy
 
 Tests and issues use synthetic data only. Do not commit or post locations, routes,

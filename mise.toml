@@ -56,6 +56,11 @@ description = "Run all prek hooks on all files (private-data guard, file checks,
 depends = ["sync"]
 run = "prek run --all-files --show-diff-on-failure"
 
+[tasks.smoke]
+description = "Smoke-test the integration in an isolated Home Assistant container (Docker; HA_IMAGE overrides the pinned image)"
+depends = ["sync"]
+run = "uv run --no-sync python scripts/smoke/run.py"
+
 [tasks.check]
 description = "Run all quality gates"
 depends = ["lint", "typecheck", "test"]
