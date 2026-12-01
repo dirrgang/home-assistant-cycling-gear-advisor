@@ -49,5 +49,16 @@ diagnostics.
 
 ## Releases
 
-Bump `version` in `pyproject.toml` and `manifest.json` together (a test checks this),
-tag `vX.Y.Z` and publish a GitHub release; the Marketplace/HACS reads the release tag.
+Releases are cut by merging the release PR that release-please keeps open
+(`.github/workflows/release.yml`). It bumps `pyproject.toml`, `manifest.json` and
+`uv.lock` together and writes `CHANGELOG.md` from the Conventional Commit titles of the
+merged pull requests; merging it creates the `vX.Y.Z` tag and GitHub release that the
+Marketplace/HACS installs. Do not bump versions or tag by hand. To correct a merged
+entry, add a `BEGIN_COMMIT_OVERRIDE` … `END_COMMIT_OVERRIDE` block with the corrected
+message to the merged pull request's description before the release. Run
+`mise run smoke` on the release PR before merging it.
+
+The workflow runs once the repository variable `APP_CLIENT_ID` and the secret
+`APP_PRIVATE_KEY` of the release GitHub App exist (same App as
+home-assistant-facilioo, with Contents and Pull requests write access). The manifest
+starts empty, so the first release PR proposes 0.1.0.
