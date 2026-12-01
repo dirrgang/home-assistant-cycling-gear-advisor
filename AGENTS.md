@@ -25,6 +25,47 @@ before substantive changes.
 - `mise run hassfest` – official hassfest image via Docker.
 - `mise run parity` – differential test (needs `CGA_REFERENCE_TEMPLATE`).
 
+## Work tracking
+
+- **GitHub issues are the backlog** for bugs, features, maintenance, research and
+  verification. Search open and closed issues and PRs before creating one; do not
+  create duplicates or ceremonial tickets – a small, self-contained fix can be
+  explained in its PR alone.
+- An issue states the problem or evidence, the goal, the scope and observable
+  acceptance criteria. Distinguish confirmed defects from hypotheses.
+- Before working on an issue, read its discussion and linked PRs. Record findings,
+  changed scope and handoff information in the issue; the PR description records the
+  delivered change and its verification. Keep implementation, release and real-world
+  verification distinct; close an issue only when its acceptance criteria are met.
+- No local TODO lists, worklogs or status files. If GitHub is unavailable, keep a
+  temporary handoff outside the repository and transfer it later.
+
+## Labels
+
+Set labels when creating an issue and review them whenever it is updated: exactly one
+`type:`, at least one `area:`, at most one `priority:` and one `size:`. Meanings live
+in [`.github/labels.yml`](.github/labels.yml), which the `Labels` workflow applies on
+push to `main` (it never deletes labels). Add or rename labels only there, by pull
+request.
+
+- `needs:owner-input`: assign the maintainer and state the required decision, approval
+  or action at the top of the issue under "Needed from the maintainer".
+- `needs:evidence`: name the missing observation or documentation.
+- `status:blocked`: record the blocker as a GitHub dependency or name the external
+  reason; `status:deferred`: state why. Without `status:` an issue is ready.
+- Remove a label, its section and the assignment as soon as the reason is gone.
+
+## Branches and pull requests
+
+- Work on a branch `<agent>/<issue>-<topic>` (e.g. `claude/12-repair-issue`) and merge
+  by pull request; do not push to `main`. (Until the repository is public, no ruleset
+  enforces this – it is a rule nonetheless.)
+- PRs are squash-merged; the PR title becomes the commit and must follow Conventional
+  Commits (`feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`,
+  `style`, `revert`). Use the pull-request template.
+- A requested change does not authorize merging, publishing the repository, releases
+  or changes to a real Home Assistant instance.
+
 ## Rules
 
 - Behaviour changes need tests. A deliberate deviation from the reference behaviour
@@ -36,7 +77,6 @@ before substantive changes.
   `engine/messages.py` (runtime texts) – always both languages.
 - Do not use config entry update listeners (see ADR-004).
 - Canonical documentation: user docs in `docs/`, decisions in `docs/decisions.md`.
-  GitHub issues are the backlog; do not keep TODO lists in the repository.
 - Tests must not use the network, a real Home Assistant instance or personal data.
   Never commit private configuration, locations, entity ids of real installations,
   tokens or weather histories.
