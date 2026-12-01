@@ -9,6 +9,7 @@ from typing import Any
 import yaml
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.template import Template
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -114,6 +115,32 @@ async def test_card_in_another_language(hass: HomeAssistant, weather: FakeWeathe
     assert "Handschuhe" in html
     assert "2,5 °C" in html
     assert "2.5" not in html
+
+
+async def test_card_in_us_customary_units(hass: HomeAssistant, weather: FakeWeather) -> None:
+    """With ``us_units`` the card's numbers match the integration's texts (°F, mph, in/h)."""
+    await hass.config.async_update(unit_system="us_customary")
+    # Precipitation kept in mm for this entity, so drizzle is not rounded to 0.00 in.
+    er.async_get(hass).async_update_entity_options(
+        WEATHER_ID, "weather", {"precipitation_unit": "mm"}
+    )
+    weather.set_forecast(START, temperature=1.0, wind=20.0)
+    for slot in weather.hours:
+        hour = datetime.fromisoformat(slot["datetime"]).astimezone(TZ).hour
+        if hour in (8, 9):
+            slot.update(
+                native_precipitation=1.0 if hour == 8 else 0.1, precipitation_probability=80
+            )
+    weather.async_write_ha_state()
+    await _setup(hass, ride_duration_min=90)
+    html = _render(hass, **{"set us_units = false": "set us_units = true"})
+    _clean(html)
+    assert "<b>Outbound</b> · Tue 08:00 · 34 °F · light rain" in html
+    assert "08:00 34 °F 0.04 in/h → 09:00 34 °F <0.01 in/h" in html
+    assert "Wind 12 mph" in html
+    assert "Light rain expected (0.04 in/h, 80%)" in html  # reason text of the integration
+    for metric in ("°C", "km/h", "mm/h"):
+        assert metric not in html
 
 
 async def test_card_selects_one_of_several_advisors(

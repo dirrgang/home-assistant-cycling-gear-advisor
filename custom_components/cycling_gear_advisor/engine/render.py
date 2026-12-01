@@ -1,7 +1,8 @@
 """Render recommendations into entity state and attributes (schema version 1).
 
 The attribute schema is documented in ``docs/entities.md``. Ids and keys are
-English and stable; texts are rendered in the Home Assistant language.
+English and stable; values are metric; texts are rendered in the Home Assistant
+language and unit system.
 """
 
 from __future__ import annotations
@@ -9,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime, tzinfo
 from typing import Any
 
-from .messages import Messages
+from .messages import Messages, UnitSystem
 from .models import (
     AdvisorConfig,
     CarryDecision,
@@ -42,11 +43,17 @@ def _clock(value: datetime | None, tz: tzinfo) -> str:
 
 
 class Renderer:
-    """Turns engine results into texts and attributes for one language and time zone."""
+    """Turns engine results into texts and attributes (language, units, time zone)."""
 
-    def __init__(self, config: AdvisorConfig, language: str | None, tz: tzinfo) -> None:
+    def __init__(
+        self,
+        config: AdvisorConfig,
+        language: str | None,
+        tz: tzinfo,
+        units: UnitSystem = UnitSystem.METRIC,
+    ) -> None:
         self.config = config
-        self.messages = Messages(language)
+        self.messages = Messages(language, units)
         self.tz = tz
         self.items: dict[str, GearItem] = {item.id: item for item in config.inventory}
 
@@ -70,11 +77,11 @@ class Renderer:
             if reason.effective_temperature is not None:
                 return m.text(
                     "reason.temperature_wind",
-                    temperature=m.celsius(reason.temperature),
+                    temperature=m.temperature(reason.temperature),
                     wind=m.speed(reason.wind_speed),
-                    effective=m.celsius(reason.effective_temperature),
+                    effective=m.temperature(reason.effective_temperature),
                 )
-            return m.text("reason.temperature", temperature=m.celsius(reason.temperature))
+            return m.text("reason.temperature", temperature=m.temperature(reason.temperature))
         if reason.kind is ReasonKind.PRECIPITATION_UNKNOWN:
             return m.text("reason.precipitation_unknown")
         if reason.kind is ReasonKind.WET_ROAD:
@@ -115,7 +122,8 @@ class Renderer:
         m = self.messages
         p = hint.params
         if hint.id in (HintId.ICE_LIKELY, HintId.ICE_POSSIBLE):
-            return m.text(f"hint.{hint.id}", temperature=m.celsius(_float(p.get("temperature"))))
+            temperature = m.temperature(_float(p.get("temperature")))
+            return m.text(f"hint.{hint.id}", temperature=temperature)
         if hint.id is HintId.STRONG_WIND:
             gust = _float(p.get("gust"))
             if gust is not None:

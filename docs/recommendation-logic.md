@@ -65,8 +65,11 @@ Otherwise the outbound ride gets the hint `return_pending`.
 - Wet roads and ice are estimates without road sensors; before the first observed
   precipitation after setup only the forecast counts.
 - Waterproofness of gloves is unknown; only a hint.
-- Thresholds and attributes are metric (°C, km/h, mm/h) regardless of the Home
-  Assistant unit system; the weather entity's units are converted.
+- Thresholds and attribute values are metric (°C, km/h, mm/h) regardless of the Home
+  Assistant unit system; the weather entity's units are converted on input and texts
+  are shown in the unit system. With US customary units Home Assistant rounds forecast
+  precipitation to 0.01 in, so drizzle below about 0.13 mm/h arrives as 0 (only its
+  probability counts) unless the weather entity is set to millimetres.
 - Rides beyond the provider's hourly horizon (e.g. Monday morning seen on Friday
   evening with a 24 h forecast) get `no_forecast`.
 - The rules are personal rules of thumb, not a thermophysiological model. They do not

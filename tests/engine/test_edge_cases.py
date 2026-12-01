@@ -19,6 +19,7 @@ from custom_components.cycling_gear_advisor.engine.config import (
     schedule_from,
     validate_inventory,
 )
+from custom_components.cycling_gear_advisor.engine.messages import Messages, UnitSystem
 from custom_components.cycling_gear_advisor.engine.models import (
     AdvisorConfig,
     BodyRegion,
@@ -306,6 +307,53 @@ class TestRenderingAndEvaluation:
         cold = Scenario(temp=1, language="en").set(0, 23, temp=1, mm=1, prob=70)
         hints = {h["id"]: h["text"] for h in cold.result()["outbound"]["hints"]}
         assert hints["ice_likely"].startswith("Increased risk of ice (estimate): 1 °C")
+
+    def test_us_customary_texts(self) -> None:
+        """Texts follow the unit system; decisions and attributes stay metric."""
+        metric = Scenario(temp=3, language="en").set(0, 23, temp=3, mm=1, prob=70)
+        us = Scenario(temp=3, language="en").set(0, 23, temp=3, mm=1, prob=70)
+        us.units = UnitSystem.US_CUSTOMARY
+        metric_out, us_out = metric.result()["outbound"], us.result()["outbound"]
+        for key in ("recommended", "optional", "weather", "forecast", "problems"):
+            assert us_out[key] == metric_out[key], key
+        assert us_out["weather"]["temperature"] == 3
+        assert us_out["weather"]["precipitation_intensity"] == 1
+        assert us_out["reasons"]["rain_jacket"]["text"] == (
+            "37 °F; Light rain expected (0.04 in/h, 70%)"
+        )
+        assert us_out["reasons"]["gloves_thick"]["text"] == "Lighter alternative to Lobster (37 °F)"
+
+        windy = Scenario(temp=-2, wind=30, language="en").set(0, 23, temp=-2, wind=30)
+        windy.units = UnitSystem.US_CUSTOMARY
+        out = windy.result()["outbound"]
+        assert out["reasons"]["balaclava"]["text"] == "28 °F, wind 19 mph (like 23 °F)"
+        hints = {h["id"]: h["text"] for h in out["hints"]}
+        assert hints["ice_possible"].startswith("Ice possible (estimate, 28 °F)")
+
+        storm = Scenario(temp=12, wind=45, condition="pouring", language="en")
+        storm.units = UnitSystem.US_CUSTOMARY
+        hints = {h["id"]: h["text"] for h in storm.result()["now"]["hints"]}
+        assert hints["strong_wind"].startswith("Strong wind (28 mph)")
+
+    @pytest.mark.parametrize(
+        ("language", "units", "expected"),
+        [
+            ("en", UnitSystem.METRIC, ["−2.5 °C", "30 km/h", "0.1 mm/h", "– °C"]),
+            ("en", UnitSystem.US_CUSTOMARY, ["28 °F", "19 mph", "<0.01 in/h", "– °F"]),
+            ("de", UnitSystem.US_CUSTOMARY, ["28 °F", "19 mph", "<0,01 in/h", "– °F"]),
+        ],
+    )
+    def test_unit_formatting(self, language: str, units: UnitSystem, expected: list[str]) -> None:
+        m = Messages(language, units)
+        assert [m.temperature(-2.5), m.speed(30), m.intensity(0.1), m.temperature(None)] == (
+            expected
+        )
+        if units is UnitSystem.US_CUSTOMARY:
+            assert m.intensity(10) == ("0,39 in/h" if language == "de" else "0.39 in/h")
+            assert m.temperature(-20) == "−4 °F"
+            assert m.speed(None) == "– mph"
+            assert m.intensity(None) == "– in/h"
+            assert m.intensity(0) == "0 in/h"
 
     def test_disabled_items_are_ignored(self) -> None:
         scenario = Scenario(temp=3).set(0, 23, temp=3)

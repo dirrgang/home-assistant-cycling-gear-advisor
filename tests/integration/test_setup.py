@@ -319,6 +319,32 @@ async def test_german_texts(
     assert hints["cold_hands"] == "Bei kalten Fingern gleich Lobster-Handschuhe nehmen"
 
 
+async def test_texts_follow_unit_system(
+    hass: HomeAssistant,
+    weather: FakeWeather,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Texts use the Home Assistant unit system; values and decisions stay metric."""
+    await hass.config.async_update(unit_system="us_customary")
+    weather.async_write_ha_state()  # the weather integration reports in the new units
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    outbound = attrs(hass, OUTBOUND)
+    assert outbound["reasons"]["rain_jacket"]["text"] == "46 °F"
+    # Home Assistant rounds converted values (46 °F); attributes are °C again.
+    assert outbound["weather"]["temperature"] == pytest.approx(8.0, abs=0.3)
+    assert outbound["weather"]["wind_speed"] == pytest.approx(10.0, abs=0.1)
+    assert outbound["recommended"] == ["gloves_thick", "neck_gaiter", "rain_jacket"]
+
+    await hass.config.async_update(unit_system="metric")
+    weather.async_write_ha_state()
+    freezer.tick(timedelta(minutes=15))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert attrs(hass, OUTBOUND)["reasons"]["rain_jacket"]["text"] == "8 °C"
+
+
 @pytest.mark.parametrize("version", [2])
 async def test_migration_rejects_newer_version(
     hass: HomeAssistant, weather: FakeWeather, version: int

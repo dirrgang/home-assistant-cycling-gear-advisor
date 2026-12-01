@@ -86,7 +86,9 @@ No code was taken from these projects.
   volatile attributes (`forecast`, `data`, `gear`, `schema_version`) are excluded from
   the recorder.
 - **Consequences:** Users of imperial units see metric values in attributes and
-  thresholds (documented limitation; a display conversion can be added later).
+  thresholds (documented limitation). Texts (reasons, hints) are converted for display
+  only: with the US customary unit system they show °F, mph and in/h (rendered in
+  `engine/messages.py`; the attribute values and the schema version are unchanged).
 
 ## ADR-009 · Behaviour parity verified by differential testing
 
