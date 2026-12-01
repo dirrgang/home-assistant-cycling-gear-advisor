@@ -25,6 +25,8 @@ before substantive changes.
 - `mise run fix` – apply Ruff fixes and formatting.
 - `mise run hassfest` – official hassfest image via Docker.
 - `mise run parity` – differential test (needs `CGA_REFERENCE_TEMPLATE`).
+- `mise run smoke` – install and check the integration in an isolated Home Assistant
+  container (Docker); never against a real instance.
 
 ## Work tracking
 

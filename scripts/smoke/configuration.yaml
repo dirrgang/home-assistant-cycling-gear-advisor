@@ -1,0 +1,51 @@
+# Isolated smoke-test instance with synthetic data only (generic location, no devices,
+# no weather service). The hourly forecast is deterministic: 3 °C until noon, 7 °C after,
+# rain 16:00–18:59.
+homeassistant:
+  name: Smoke
+  latitude: 52.52
+  longitude: 13.405
+  elevation: 40
+  time_zone: Europe/Berlin
+  unit_system: metric
+  country: DE
+  language: en
+  currency: EUR
+
+http:
+  server_port: 8123
+
+frontend:
+config:
+logger:
+  default: warning
+  logs:
+    custom_components.cycling_gear_advisor: debug
+
+template:
+  - weather:
+      - name: Smoke Weather
+        unique_id: smoke_weather
+        condition_template: "cloudy"
+        temperature_template: "{{ 3 }}"
+        temperature_unit: "°C"
+        humidity_template: "{{ 80 }}"
+        wind_speed_template: "{{ 12 }}"
+        wind_speed_unit: "km/h"
+        precipitation_unit: "mm"
+        forecast_hourly_template: >-
+          {%- set start = now().replace(minute=0, second=0, microsecond=0) -%}
+          {%- set ns = namespace(f=[]) -%}
+          {%- for i in range(36) -%}
+            {%- set t = start + timedelta(hours=i) -%}
+            {%- set wet = 16 <= t.hour <= 18 -%}
+            {%- set ns.f = ns.f + [{
+              'datetime': t.isoformat(),
+              'condition': 'rainy' if wet else 'cloudy',
+              'temperature': 3 if t.hour < 12 else 7,
+              'precipitation': 1.5 if wet else 0,
+              'precipitation_probability': 80 if wet else 5,
+              'wind_speed': 12,
+              'humidity': 80}] -%}
+          {%- endfor -%}
+          {{ ns.f }}
