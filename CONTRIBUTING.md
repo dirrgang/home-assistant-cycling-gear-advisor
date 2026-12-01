@@ -8,6 +8,15 @@
    applies formatting. `mise run hassfest` validates the integration with Docker.
 4. Add tests for behaviour changes and update the documentation in `docs/`.
 
+## Issues and pull requests
+
+Open work is tracked in GitHub issues with the labels from
+[`.github/labels.yml`](.github/labels.yml); the rules are in [AGENTS.md](AGENTS.md).
+Work on a branch and open a pull request using the template. Pull requests are
+squash-merged and the PR title becomes the commit on `main`, so give it a
+[Conventional Commits](https://www.conventionalcommits.org/) title such as
+`fix(engine): …` or `feat(config-flow)!: …`.
+
 ## Tests
 
 - `tests/engine/` – pure Python, synthetic scenarios (`tests/engine/scenario.py`).
