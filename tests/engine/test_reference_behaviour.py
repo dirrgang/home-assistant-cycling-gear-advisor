@@ -221,8 +221,9 @@ class TestHints:
     def test_comfort_hints_only_when_needed(self):
         assert "ventilation" in ids(rate(8)["hints"])
         assert "cold_hands" in ids(rate(8)["hints"])
-        notes = [h for h in rate(3)["hints"] if h["id"] == "item_note"]
-        assert notes[0]["item"] == "balaclava"
+        # Deviation (docs/parity.md): no glasses hint for the balaclava.
+        assert "balaclava" in rate(3)["recommended"]
+        assert "item_note" not in ids(rate(3)["hints"])
         assert ids(rate(22)["hints"]) == []
         assert ids(rate(12)["hints"]) == []
 
