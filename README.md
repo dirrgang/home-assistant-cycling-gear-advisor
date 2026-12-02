@@ -4,7 +4,7 @@ A Home Assistant integration that tells cyclists **which of their own gear** to 
 take along for the next rides – based on the hourly weather forecast for the actual
 ride windows, deterministic rules you can calibrate, and transparent reasons.
 
-<img width="422" height="726" alt="image" src="https://github.com/user-attachments/assets/46f50821-5fba-4961-8667-72e936cd3139" />
+<img width="1000" height="1194" alt="after-light-desktop" src="https://github.com/user-attachments/assets/3b71de85-6f72-4609-a23a-92488ee2139d" />
 
 It is not a weather display and not generic advice like "dress warmly". It works on
 **your** inventory: thin and thick gloves replace each other, rain trousers add to a
@@ -93,11 +93,14 @@ Entity ids follow the Home Assistant language at creation time.
 
 ## Dashboard
 
-[`examples/dashboard-section.yaml`](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/examples/dashboard-section.yaml) is a section
-for a *Sections* dashboard using only native cards: a heading with the departure
-times and a markdown card with recommendations, carry list, hints and data quality.
+[`examples/dashboard-section.yaml`](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/examples/dashboard-section.yaml)
+(German: [`dashboard-section.de.yaml`](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/examples/dashboard-section.de.yaml))
+is a section for a *Sections* dashboard using only native cards: a heading with the
+departure times and a markdown card that shows the next ride on top – temperature,
+weather, safety warnings, the recommended gear as an icon grid and what to take along
+for the return ride – with the other rides folded below and reasons under *Details*.
 The markdown card finds the sensors of your advisor in any language; set the two badge
-entity ids and the labels as described at the top of the file.
+entity ids as described at the top of the file.
 
 ## Limits
 

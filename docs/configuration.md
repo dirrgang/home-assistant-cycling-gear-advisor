@@ -51,11 +51,13 @@ Each item is a subentry with these fields (stored with the keys in brackets):
 | Name (`name`), short name (`short_name`), icon (`icon`) | Display only. The id (`id`) is derived from the name when the item is created and never changes. *Rename* in the item's ⋮ menu changes the name as well (up to 100 characters); the short name stays. |
 | Body region (`region`) | `hands`, `head_neck`, `torso`, `legs`, `feet`, `other`. Display order, wind correction and hand-related hints use it. |
 | Enabled (`enabled`) | Disabled items are ignored without losing their rules. |
-| Note (`note`) | Optional comfort hint shown while the item is recommended (e.g. "glasses may fog up"). |
+| Note (`note`) | Optional comfort hint shown while the item is recommended (e.g. "charge the batteries"). |
 | Temperature zones (`temperature`) | List of `{level, above, up_to}` (°C); the form lists each zone with level and bounds, e.g. *Recommended · above 0 °C · up to 5 °C*. A zone applies when `above < T ≤ up_to`; an empty bound is open. On a shared boundary the colder zone wins. Overlapping zones: the stronger level wins. |
 | Precipitation levels (`precipitation`) | Level per class `drizzle`, `light`, `moderate`, `heavy`. |
 | Wet road (`wet_road`) | Level when the road is estimated to be wet but no rain is expected (e.g. shoe covers). |
 | Alternative group (`group`), warmth (`warmth`) | Items in the same group replace each other; at most one is recommended – the warmest one that applies – the others become optional alternatives. Items without a group add to others. |
+| Waterproof (`waterproof`) | Default off. While the item is recommended, other items of its body region are not recommended merely because of precipitation or a wet road (e.g. no shoe covers over waterproof boots); its reason names them. A temperature-based level of those items stays. Waterproof gloves also suppress the wet-gloves hint. |
+| Can be carried (`carriable`) | Default on. Turn it off for items that are not taken along, such as shoes: on the outbound ride the item gets the stronger level of the outbound and the return ride, and it never appears in the carry lists. |
 
 Levels are `none`, `optional` and `recommended`.
 
@@ -77,8 +79,22 @@ recommendation.
 | Rain trousers (`rain_trousers`) | – | – | – | – | optional | recommended | opt/rec/rec/rec | – |
 | Shoe covers (`shoe_covers`) | – | – | – | – | – | – | opt/rec/rec/rec | recommended |
 
-Ranges are `above < T ≤ up_to` (e.g. "5–10" is 5 < T ≤ 10). The balaclava carries the
-note "Glasses may fog up – direct your breath downwards".
+Ranges are `above < T ≤ up_to` (e.g. "5–10" is 5 < T ≤ 10). The profile sets no notes.
+
+### Example: shoes instead of shoe covers
+
+For a commute in everyday shoes, add the shoes as alternatives of one group and turn
+off *Can be carried* for both. The bounds are a starting point for calibration:
+
+| Item | Group/warmth | Temperature | Precipitation (light/moderate/heavy) | Waterproof |
+| --- | --- | --- | --- | --- |
+| Leather shoes | shoes/1 | recommended above 5 °C | – | no |
+| Waterproof winter boots | shoes/2 | recommended up to 5 °C | recommended | yes |
+
+The boots then win in the cold and in rain, and shoe covers drop out while the boots
+are recommended. If the return ride is colder or wet, the boots are already chosen for
+the way out. Without precipitation levels on the boots, mild rain gives leather shoes
+plus shoe covers instead.
 
 ## Rule thresholds (options)
 
@@ -129,6 +145,8 @@ inventory:
     wet_road: none
     note: null
     enabled: true
+    waterproof: false
+    carriable: true
 ```
 
 The document is validated completely before anything is changed; errors name the
@@ -136,11 +154,13 @@ offending field.
 
 ## Versioning and migration
 
-- The config entry has version **1.1**. Compatible additions increase the minor
+- The config entry has version **1.2** (1.2 added `waterproof` and `carriable` to the
+  gear items; the migration stores their defaults). Compatible additions increase the minor
   version and get a step in `async_migrate_entry`; breaking changes increase the major
   version. A configuration from a newer major version is refused (downgrade) instead
   of being guessed.
-- The import/export document has its own `version` (currently 1).
+- The import/export document has its own `version` (currently 1). Fields added later
+  with a default may be missing; older documents still import.
 - The attribute schema of the entities has `schema_version` (currently 1), see
   [entities](entities.md).
 

@@ -7,10 +7,12 @@ Intentional deviations are listed in ``docs/parity.md``.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import replace
 from datetime import datetime, timedelta
 
 from .models import (
+    WET_REASONS,
     AdvisorConfig,
     Alternative,
     BodyRegion,
@@ -78,9 +80,17 @@ def _empty(window: RideWindow, weather: WeatherData) -> RideRecommendation:
 
 
 def evaluate_ride(
-    config: AdvisorConfig, weather: WeatherData, window: RideWindow
+    config: AdvisorConfig,
+    weather: WeatherData,
+    window: RideWindow,
+    *,
+    return_decisions: Mapping[str, ItemDecision] | None = None,
 ) -> RideRecommendation:
-    """Recommendation for one ride window."""
+    """Recommendation for one ride window.
+
+    ``return_decisions`` (outbound ride only): decisions of the paired return
+    ride; items that cannot be carried are worn for it already on the way out.
+    """
     if window.start is None or window.end is None:
         return _empty(window, weather)
     rules = config.rules
@@ -242,7 +252,12 @@ def evaluate_ride(
         )
         for item in items
     ]
-    decisions = _resolve_alternatives(items, raw)
+    if return_decisions:
+        raw = [
+            _wear_for_return(item, decision, return_decisions.get(item.id))
+            for item, decision in zip(items, raw, strict=True)
+        ]
+    decisions = _apply_waterproof(items, _resolve_alternatives(items, raw))
 
     hints = _hints(
         config,
@@ -361,6 +376,69 @@ def _decide_item(
     reasons.sort(key=lambda reason: reason.level, reverse=True)  # stable
     level = max((reason.level for reason in reasons), default=Level.NONE)
     return ItemDecision(item.id, Level(level), tuple(reasons))
+
+
+def _wear_for_return(
+    item: GearItem, decision: ItemDecision, back: ItemDecision | None
+) -> ItemDecision:
+    """A not carriable item gets the stronger level of the outbound and return ride."""
+    if item.carriable or back is None or back.level <= decision.level:
+        return decision
+    reason = Reason(ReasonKind.RETURN_RIDE, back.level, return_reasons=back.reasons)
+    reasons = sorted((*decision.reasons, reason), key=lambda r: r.level, reverse=True)
+    return ItemDecision(item.id, back.level, tuple(reasons))
+
+
+def _without_wet_reasons(decision: ItemDecision) -> ItemDecision | None:
+    """The decision without precipitation and wet-road reasons.
+
+    Returns the decision unchanged if its level does not drop, and ``None`` if
+    nothing else justifies the item.
+    """
+    reasons = tuple(r for r in decision.reasons if r.kind not in WET_REASONS)
+    level = min(max((r.level for r in reasons), default=Level.NONE), decision.level)
+    if level == decision.level:
+        return decision
+    if level == Level.NONE:
+        return None
+    return replace(decision, level=Level(level), reasons=reasons)
+
+
+def _apply_waterproof(
+    items: tuple[GearItem, ...], decisions: tuple[ItemDecision, ...]
+) -> tuple[ItemDecision, ...]:
+    """A recommended waterproof item makes wet-weather items of its region unnecessary."""
+    by_id = {item.id: item for item in items}
+    sealed_ids = [
+        d.item_id for d in decisions if d.level == Level.RECOMMENDED and by_id[d.item_id].waterproof
+    ]
+    sealed: dict[BodyRegion, str] = {}
+    for item_id in sealed_ids:
+        sealed.setdefault(by_id[item_id].region, item_id)
+    replaced: dict[str, list[str]] = {}
+    result: list[ItemDecision] = []
+    for decision in decisions:
+        winner = sealed.get(by_id[decision.item_id].region)
+        if winner is None or decision.item_id in sealed_ids:
+            result.append(decision)
+            continue
+        dry = _without_wet_reasons(decision)
+        if dry is not decision:
+            replaced.setdefault(winner, []).append(decision.item_id)
+        if dry is not None:
+            result.append(dry)
+    return tuple(
+        replace(
+            d,
+            reasons=(
+                *d.reasons,
+                Reason(ReasonKind.WATERPROOF, d.level, items=tuple(replaced[d.item_id])),
+            ),
+        )
+        if d.item_id in replaced
+        else d
+        for d in result
+    )
 
 
 def _resolve_alternatives(
@@ -482,6 +560,7 @@ def _hints(
         and temperature is not None
         and temperature <= rules.wet_gloves_max_temperature_c
         and hands
+        and not any(item.waterproof for item in hands)
     ):
         hints.append(Hint(HintId.WET_GLOVES, comfort))
     return tuple(hints)
@@ -500,11 +579,17 @@ def carry_for_return(
     out_levels = {d.item_id: d.level for d in outbound.decisions}
     back = {d.item_id: d for d in paired.decisions}
     worn = [by_id[i] for i in outbound.recommended]
+    sealed = {w.region for w in worn if w.waterproof}
     carry: list[CarryDecision] = []
     for item in items:
         decision = back.get(item.id)
-        if decision is None:
+        if decision is None or not item.carriable:
             continue
+        if item.region in sealed and item not in worn:
+            # A waterproof item worn anyway makes wet-weather items unnecessary.
+            decision = _without_wet_reasons(decision)
+            if decision is None:
+                continue
         level_out = out_levels.get(item.id, Level.NONE)
         group_worn = bool(item.group) and any(w.group == item.group for w in worn)
         warmer_worn = bool(item.group) and any(
@@ -526,7 +611,6 @@ def evaluate(config: AdvisorConfig, schedule: Schedule, weather: WeatherData) ->
     """Evaluate riding now, the next outbound ride and the next return ride."""
     now_window, outbound_window, return_window = ride_windows(weather.now, schedule)
     now = evaluate_ride(config, weather, now_window)
-    outbound = evaluate_ride(config, weather, outbound_window)
     return_ = evaluate_ride(config, weather, return_window)
 
     pair_window = paired_return(outbound_window, schedule)
@@ -534,6 +618,14 @@ def evaluate(config: AdvisorConfig, schedule: Schedule, weather: WeatherData) ->
         paired = return_
     else:
         paired = evaluate_ride(config, weather, pair_window)
+    outbound = evaluate_ride(
+        config,
+        weather,
+        outbound_window,
+        return_decisions=(
+            {d.item_id: d for d in paired.decisions} if paired.status.has_recommendation else None
+        ),
+    )
     carry, extra_hints = carry_for_return(config, outbound, paired)
     outbound = replace(
         outbound,

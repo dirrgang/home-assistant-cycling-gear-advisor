@@ -76,11 +76,15 @@
             "icon": "Icon",
             "region": "Body region",
             "enabled": "Enabled",
+            "waterproof": "Waterproof",
+            "carriable": "Can be carried for the return ride",
             "note": "Note while recommended"
           },
           "data_description": {
             "short_name": "Used in reasons and compact views.",
-            "note": "Shown as a comfort hint while the item is recommended."
+            "note": "Shown as a comfort hint while the item is recommended.",
+            "waterproof": "While this item is recommended, other items of its body region are not needed for rain or a wet road (e.g. no shoe covers over waterproof boots).",
+            "carriable": "Turn off for items you cannot take along, such as shoes: they are then chosen on the way out for both rides."
           },
           "sections": {
             "temperature": {
@@ -123,11 +127,15 @@
             "icon": "Icon",
             "region": "Body region",
             "enabled": "Enabled",
+            "waterproof": "Waterproof",
+            "carriable": "Can be carried for the return ride",
             "note": "Note while recommended"
           },
           "data_description": {
             "short_name": "Used in reasons and compact views.",
-            "note": "Shown as a comfort hint while the item is recommended."
+            "note": "Shown as a comfort hint while the item is recommended.",
+            "waterproof": "While this item is recommended, other items of its body region are not needed for rain or a wet road (e.g. no shoe covers over waterproof boots).",
+            "carriable": "Turn off for items you cannot take along, such as shoes: they are then chosen on the way out for both rides."
           },
           "sections": {
             "temperature": {

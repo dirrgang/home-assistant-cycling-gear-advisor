@@ -41,8 +41,6 @@ REGIONS: dict[str, str] = {
 }
 LEVELS: dict[str, str] = {"empfohlen": "recommended", "optional": "optional", "nicht": "none"}
 CLASSES = ("drizzle", "light", "moderate", "heavy")
-# Hints that the reference hard-coded for specific items become item notes.
-NOTES: dict[str, str] = {"balaclava": "Brille kann beschlagen – Atemluft nach unten lenken"}
 GROUPS: dict[str, str] = {"handschuhe": "gloves", "kopf": "head"}
 
 
@@ -89,7 +87,6 @@ def convert(konfiguration: dict[str, Any], ausruestung: dict[str, Any]) -> dict[
                 "temperature": zones,
                 "precipitation": precipitation,
                 "wet_road": wet_road,
-                "note": NOTES.get(ref_id),
                 "enabled": True,
             }
         )

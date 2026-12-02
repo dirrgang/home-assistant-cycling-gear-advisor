@@ -76,11 +76,15 @@
             "icon": "Symbol",
             "region": "Körperregion",
             "enabled": "Aktiv",
+            "waterproof": "Wasserdicht",
+            "carriable": "Für die Rückfahrt mitnehmbar",
             "note": "Hinweis, solange empfohlen"
           },
           "data_description": {
             "short_name": "Wird in Begründungen und kompakten Ansichten verwendet.",
-            "note": "Erscheint als Komforthinweis, solange der Gegenstand empfohlen ist."
+            "note": "Erscheint als Komforthinweis, solange der Gegenstand empfohlen ist.",
+            "waterproof": "Solange dieser Gegenstand empfohlen ist, sind andere Gegenstände seines Körperbereichs für Regen oder nasse Fahrbahn nicht nötig (z. B. keine Schuhüberzieher über wasserdichten Stiefeln).",
+            "carriable": "Ausschalten für Gegenstände, die man nicht mitnimmt, etwa Schuhe: Sie werden dann schon auf dem Hinweg für beide Fahrten gewählt."
           },
           "sections": {
             "temperature": {
@@ -123,11 +127,15 @@
             "icon": "Symbol",
             "region": "Körperregion",
             "enabled": "Aktiv",
+            "waterproof": "Wasserdicht",
+            "carriable": "Für die Rückfahrt mitnehmbar",
             "note": "Hinweis, solange empfohlen"
           },
           "data_description": {
             "short_name": "Wird in Begründungen und kompakten Ansichten verwendet.",
-            "note": "Erscheint als Komforthinweis, solange der Gegenstand empfohlen ist."
+            "note": "Erscheint als Komforthinweis, solange der Gegenstand empfohlen ist.",
+            "waterproof": "Solange dieser Gegenstand empfohlen ist, sind andere Gegenstände seines Körperbereichs für Regen oder nasse Fahrbahn nicht nötig (z. B. keine Schuhüberzieher über wasserdichten Stiefeln).",
+            "carriable": "Ausschalten für Gegenstände, die man nicht mitnimmt, etwa Schuhe: Sie werden dann schon auf dem Hinweg für beide Fahrten gewählt."
           },
           "sections": {
             "temperature": {

@@ -1,0 +1,222 @@
+# Cycling Gear Advisor – Beispiel-Dashboard-Abschnitt auf Deutsch (nur native Karten).
+#
+# Einrichtung: ein Dashboard mit dem Layout „Abschnitte“ öffnen → Bearbeiten → ⋮ →
+# Raw-Konfigurationseditor, und diesen Block als neuen Eintrag unter `sections:` einer
+# Ansicht einfügen. Danach:
+#
+# 1. Badges: die Entitäts-IDs folgen dem Namen des Beraters und der Home-Assistant-
+#    Sprache beim Hinzufügen, z. B. `time.cycling_gear_advisor_abfahrt_hinfahrt`
+#    (Standardname) oder `time.fahrrad_abfahrt_hinfahrt` (Name „Fahrrad“). Die eigenen
+#    IDs stehen unter Einstellungen → Geräte & Dienste → Cycling Gear Advisor.
+#    Bei einem einzelnen Berater ist das die einzige nötige Änderung.
+# 2. Markdown-Karte: sie findet die Empfehlungssensoren über ihr Attribut `ride`, die
+#    Entitäts-IDs spielen keine Rolle. Bei mehreren Beratern `advisor` auf den Titel des
+#    gewünschten setzen; bei einem die Integrationsdomain stehen lassen.
+# 3. Sprache: `language` wählt die Beschriftungen aus `LABELS` (`de`, `en`);
+#    `dashboard-section.yaml` ist derselbe Abschnitt auf Englisch.
+# 4. Mit US-Einheiten in Home Assistant `us_units` auf true setzen: die Karte rechnet die
+#    metrischen Attributwerte dann wie die Texte der Integration in °F, mph und in/h um.
+#
+# Aufbau: oben die nächste Fahrt (Wetter, Sicherheitswarnungen, Ausrüstung, was für die
+# Rückfahrt mitzunehmen ist), darunter die anderen Fahrten eingeklappt. Die Karte liest
+# nur die Entitäten der Integration; die Integration hängt nicht von ihr ab. Gründe und
+# Hinweise kommen von der Integration in der Home-Assistant-Sprache.
+type: grid
+cards:
+  - type: heading
+    heading: Fahrradbekleidung
+    heading_style: title
+    icon: mdi:bike
+    badges:
+      - type: entity
+        entity: time.cycling_gear_advisor_abfahrt_hinfahrt
+        name: Hin
+        show_name: true
+        show_state: true
+        show_icon: true
+        tap_action:
+          action: more-info
+      - type: entity
+        entity: time.cycling_gear_advisor_abfahrt_ruckfahrt
+        name: Rück
+        show_name: true
+        show_state: true
+        show_icon: true
+        tap_action:
+          action: more-info
+  - type: markdown
+    content: |-
+      {%- set advisor = 'cycling_gear_advisor' -%}
+      {%- set language = 'de' -%}
+      {%- set us_units = false -%}
+      {%- set LABELS = {
+        'en': {
+          'decimal': '.',
+          'now': 'Now', 'outbound': 'Outbound', 'return': 'Return',
+          'unavailable': 'not available', 'nothing': 'No additional gear needed.',
+          'optional': 'Optional', 'alternative': 'alternative', 'possible': ' possible',
+          'carry': 'Take along for the return ride', 'details': 'Details',
+          'wind': 'Wind', 'gusts': 'gusts', 'strong': 'strong',
+          'risk': 'Rain risk', 'wet_road': 'Road probably wet (estimate)',
+          'days': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          'precipitation': {'dry': 'dry', 'possible': 'rain possible', 'expected': 'rain',
+                            'unknown': 'precipitation unclear'},
+          'classes': {'drizzle': 'drizzle', 'light': 'light rain', 'moderate': 'moderate rain',
+                      'heavy': 'heavy rain'},
+          'disclaimer': 'Estimates for your own gear – no warning does not mean safe roads.'
+        },
+        'de': {
+          'decimal': ',',
+          'now': 'Jetzt', 'outbound': 'Hinfahrt', 'return': 'Rückfahrt',
+          'unavailable': 'nicht verfügbar', 'nothing': 'Keine zusätzliche Ausrüstung nötig.',
+          'optional': 'Optional', 'alternative': 'Alternative', 'possible': ' möglich',
+          'carry': 'Für die Rückfahrt mitnehmen', 'details': 'Details',
+          'wind': 'Wind', 'gusts': 'Böen', 'strong': 'stark',
+          'risk': 'Regenrisiko', 'wet_road': 'Fahrbahn vermutlich nass (Schätzung)',
+          'days': ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+          'precipitation': {'dry': 'trocken', 'possible': 'Regen möglich', 'expected': 'Regen',
+                            'unknown': 'Niederschlag unklar'},
+          'classes': {'drizzle': 'Niesel', 'light': 'leichter Regen', 'moderate': 'mäßiger Regen',
+                      'heavy': 'Starkregen'},
+          'disclaimer': 'Schätzungen für die eigene Ausrüstung – keine Warnung heißt nicht, dass die Straßen sicher sind.'
+        }
+      } -%}
+      {%- set L = LABELS.get(language, LABELS.en) -%}
+      {%- set SKY = {
+        'sunny': 'weather-sunny', 'clear-night': 'weather-night',
+        'partlycloudy': 'weather-partly-cloudy', 'cloudy': 'weather-cloudy',
+        'windy': 'weather-windy', 'windy-variant': 'weather-windy-variant', 'fog': 'weather-fog',
+        'rainy': 'weather-rainy', 'pouring': 'weather-pouring', 'snowy': 'weather-snowy',
+        'snowy-rainy': 'weather-snowy-rainy', 'hail': 'weather-hail',
+        'lightning': 'weather-lightning', 'lightning-rainy': 'weather-lightning-rainy',
+        'exceptional': 'alert-circle-outline'
+      } -%}
+      {%- set SKY_ORDER = SKY | list -%}
+      {%- macro n(value, digits=1) -%}
+      {{- ('%g' | format(value | round(digits))) | replace('.', L.decimal) | replace('-', '−') if value is number else '–' -}}
+      {%- endmacro -%}
+      {%- set U = {'temperature': '°F', 'speed': 'mph', 'rate': 'in/h'} if us_units else {'temperature': '°C', 'speed': 'km/h', 'rate': 'mm/h'} -%}
+      {%- macro temp(c) -%}{{ n(c * 9 / 5 + 32, 0) if us_units and c is number else n(c) }}{%- endmacro -%}
+      {%- macro speed(kmh) -%}{{ n(kmh / 1.609344, 0) if us_units and kmh is number else n(kmh, 0) }}{%- endmacro -%}
+      {%- macro rate(mm) -%}
+      {%- if us_units and mm is number -%}{{ ('<' ~ n(0.01, 2)) if 0 < mm < 0.127 else n(mm / 25.4, 2) }}{%- else -%}{{ n(mm) }}{%- endif -%}
+      {%- endmacro -%}
+      {%- macro when(iso, with_day) -%}
+      {%- set t = as_datetime(iso, none) if iso else none -%}
+      {%- if t is none -%}–{%- else -%}{%- set t = as_local(t) -%}
+      {{- (L.days[t.weekday()] ~ ' ') if with_day else '' }}{{ t.strftime('%H:%M') -}}
+      {%- endif -%}
+      {%- endmacro -%}
+      {#- Temperature range of the window, e.g. "1–3 °C" (empty without data). -#}
+      {%- macro temps(w) -%}
+      {%- set t_min, t_max = w.get('temperature'), w.get('temperature_max') -%}
+      {%- if t_min is number -%}{{ temp(t_min) }}{{ ('–' ~ temp(t_max)) if t_max is number and t_max - t_min >= 1 else '' }} {{ U.temperature }}{%- endif -%}
+      {%- endmacro -%}
+      {%- macro precipitation(w) -%}
+      {%- set klass = w.get('precipitation_class') -%}
+      {%- if w.get('precipitation') in ['expected', 'possible'] and klass -%}
+      {{- L.classes.get(klass, klass) }}{{ L.possible if w.get('precipitation') == 'possible' else '' -}}
+      {%- else -%}{{ L.precipitation.get(w.get('precipitation'), '–') }}{%- endif -%}
+      {%- endmacro -%}
+      {%- macro wind(w) -%}
+      {{- L.wind ~ ' ' ~ speed(w.get('wind_speed')) ~ ' ' ~ U.speed ~ ((', ' ~ L.gusts ~ ' ' ~ speed(w.get('wind_gust'))) if w.get('wind_gust') is number else '') ~ ((' (' ~ L.strong ~ ')') if w.get('strong_wind') else '') -}}
+      {%- endmacro -%}
+      {#- Icon of the most severe weather condition in the window. -#}
+      {%- macro sky(rows) -%}
+      {%- set worst = namespace(i=-1) -%}
+      {%- for row in rows if row.get('condition') in SKY -%}
+      {%- set i = SKY_ORDER.index(row.get('condition')) -%}
+      {%- if i > worst.i -%}{%- set worst.i = i -%}{%- endif -%}
+      {%- endfor -%}
+      {{- ('<ha-icon icon="mdi:' ~ SKY[SKY_ORDER[worst.i]] ~ '"></ha-icon>') if worst.i >= 0 else '' -}}
+      {%- endmacro -%}
+      {%- macro icon(g) -%}<ha-icon icon="{{ g.get('icon') or 'mdi:tshirt-crew-outline' }}"></ha-icon>{%- endmacro -%}
+      {#- Recommended items as a grid of icons with names, four per row. -#}
+      {%- macro grid(ids, gear) -%}
+      {%- set cells = namespace(l=[]) -%}
+      {%- for id in ids -%}{%- set g = gear.get(id) or {} -%}
+      {%- set cells.l = cells.l + ['<td align="center" valign="top" width="25%">' ~ icon(g) ~ '<br><small>' ~ g.get('name', id) ~ '</small></td>'] -%}
+      {%- endfor -%}
+      <table role="presentation" width="100%">{% for row in cells.l | batch(4) %}<tr>{{ row | join }}</tr>{% endfor %}</table>
+      {%- endmacro -%}
+      {%- macro compact(ids, gear, reasons) -%}
+      {%- for id in ids -%}
+      {%- set codes = (reasons.get(id) or {}).get('codes') or [] -%}
+      {{- (gear.get(id) or {}).get('short_name', id) }}{{ (' (' ~ L.alternative ~ ')') if codes | select('search', '^alternative') | list else '' }}{{ ' · ' if not loop.last else '' -}}
+      {%- endfor -%}
+      {%- endmacro -%}
+      {#- "Item – reason" lines; plain temperature reasons are left out. -#}
+      {%- macro reasons(ids, gear, texts) -%}
+      {%- set out = namespace(l=[]) -%}
+      {%- for id in ids if (texts.get(id) or {}).get('text') and texts[id].get('codes') != ['temperature'] -%}
+      {%- set out.l = out.l + [(gear.get(id) or {}).get('name', id) ~ ' – ' ~ texts[id].text] -%}
+      {%- endfor -%}
+      {{- out.l | join('<br>') -}}
+      {%- endmacro -%}
+      {#- Everything below the headline of a ride; `hero` = shown unfolded on top. -#}
+      {%- macro body(a, hero) -%}
+      {%- set w, gear = a.get('weather') or {}, a.get('gear') or {} -%}
+      {%- for h in a.get('hints') or [] if h.get('category') == 'safety' -%}<ha-alert alert-type="warning">{{ h.get('text') }}</ha-alert>{%- endfor -%}
+      {%- set problems = a.get('problems') or [] -%}
+      {%- if a.get('status') != 'ok' and problems -%}<ha-alert alert-type="info">{{ problems | map(attribute='text') | join(' · ') }}</ha-alert>{%- endif -%}
+      {%- if a.get('status') in ['ok', 'uncertain'] -%}
+      {%- set recommended, optional = a.get('recommended') or [], a.get('optional') or [] -%}
+      {%- if recommended -%}{{ grid(recommended, gear) }}{%- else -%}<ha-alert alert-type="success">{{ L.nothing }}</ha-alert>{%- endif -%}
+      {%- if optional -%}<p><small>{{ L.optional }}: {{ compact(optional, gear, a.get('reasons') or {}) }}</small></p>{%- endif -%}
+      {%- set carry, carry_optional = a.get('carry') or [], a.get('carry_optional') or [] -%}
+      {%- if carry or carry_optional -%}
+      {%- set back = a.get('return_ride') or {} -%}
+      {%- set title = [L.carry, when(back.get('start'), false)] + ([temp(back.get('temperature')) ~ ' ' ~ U.temperature] if back.get('temperature') is number else []) + ([L.precipitation.get(back.get('precipitation'), '')] if back.get('precipitation') else []) -%}
+      <ha-alert alert-type="info" title="{{ title | join(' · ') | e }}">
+      {%- for id in carry -%}{{ icon(gear.get(id) or {}) }} {{ (gear.get(id) or {}).get('name', id) }}{{ '&emsp;' if not loop.last else '' }}{%- endfor -%}
+      {{- ('<br>' if carry else '') ~ '<small>' ~ L.optional ~ ': ' ~ compact(carry_optional, gear, a.get('carry_reasons') or {}) ~ '</small>' if carry_optional else '' -}}
+      </ha-alert>
+      {%- endif -%}
+      {%- set comfort = (a.get('hints') or []) | selectattr('category', 'eq', 'comfort') | map(attribute='text') | list -%}
+      {%- if comfort -%}<p><small>{{ comfort | join('<br>') }}</small></p>{%- endif -%}
+      {%- set details = [] if hero else [wind(w)] -%}
+      {%- set trace = (a.get('forecast') or []) | rejectattr('measured') | list -%}
+      {%- if trace | count > 1 -%}
+      {%- set t = namespace(l=[]) -%}
+      {%- for row in trace -%}{%- set t.l = t.l + [when(row.get('time'), false) ~ ' ' ~ temp(row.get('temperature')) ~ ' ' ~ U.temperature ~ ((' ' ~ rate(row.get('precipitation')) ~ ' ' ~ U.rate) if row.get('precipitation') is number and row.get('precipitation') > 0 else '')] -%}{%- endfor -%}
+      {%- set details = details + [t.l | join(' → ')] -%}
+      {%- endif -%}
+      {%- if w.get('precipitation_probability') is number and w.get('precipitation_probability') > 0 -%}{%- set details = details + [L.risk ~ ' ' ~ n(w.get('precipitation_probability'), 0) ~ ' %'] -%}{%- endif -%}
+      {%- if w.get('wet_road_estimated') -%}{%- set details = details + [L.wet_road] -%}{%- endif -%}
+      {%- set lines = [details | join(' · '), reasons(recommended + optional, gear, a.get('reasons') or {}), reasons(carry + carry_optional, gear, a.get('carry_reasons') or {})] | reject('eq', '') | list -%}
+      {%- if lines -%}<details><summary><small>{{ L.details }}</small></summary><small>{{ lines | join('<br>') }}</small></details>{%- endif -%}
+      {%- endif -%}
+      {%- endmacro -%}
+      {%- set sensors = integration_entities(advisor) | select('match', 'sensor[.]') | expand | selectattr('attributes.ride', 'defined') | list -%}
+      {%- set rides = ['now', 'outbound', 'return'] -%}
+      {%- set next = namespace(ride='now', ts=none) -%}
+      {%- for ride in rides if ride != 'now' -%}
+      {%- set s = sensors | selectattr('attributes.ride', 'eq', ride) | first | default(none) -%}
+      {%- if s is not none and s.attributes.get('status') in ['ok', 'uncertain'] -%}
+      {%- set ts = as_timestamp((s.attributes.get('window') or {}).get('start'), none) -%}
+      {%- if ts is number and (next.ts is none or ts < next.ts) -%}{%- set next.ride, next.ts = ride, ts -%}{%- endif -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {%- for ride in [next.ride] + (rides | reject('eq', next.ride) | list) -%}
+      {%- set s = sensors | selectattr('attributes.ride', 'eq', ride) | first | default(none) -%}
+      {%- set a = s.attributes if s is not none and s.state not in ['unknown', 'unavailable'] else none -%}
+      {%- set label = '<b>' ~ L[ride] ~ '</b> · ' ~ (when((a.get('window') or {}).get('start'), ride != 'now') if a is not none else L.unavailable) -%}
+      {%- if loop.first -%}
+      {%- set w = (a.get('weather') or {}) if a is not none else {} -%}
+      {{ label }}
+      {%- if w -%}
+      <table role="presentation" width="100%"><tr>
+      <td valign="middle"><h1>{{ temps(w) or '–' }}</h1></td>
+      <td valign="middle" align="right">{{ sky(a.get('forecast') or []) }} {{ precipitation(w) }}<br><small>{{ wind(w) }}</small></td>
+      </tr></table>
+      {%- endif -%}
+      {%- if a is not none -%}{{ body(a, true) }}{%- endif %}
+      <hr>
+      {% elif a is none -%}
+      <details><summary>{{ label }}</summary></details>
+      {%- else -%}
+      {%- set w = a.get('weather') or {} -%}
+      <details><summary>{{ label }}{{ (' · ' ~ temps(w)) if w.get('temperature') is number else '' }} · {{ precipitation(w) }}</summary>{{ body(a, false) }}</details>
+      {%- endif -%}
+      {%- endfor %}
+      <p><small><i>{{ L.disclaimer }}</i></small></p>

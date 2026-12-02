@@ -64,6 +64,8 @@ RULE_FIELDS: dict[str, dict[str, tuple[str, float, float]]] = {
     },
 }
 WIND_REGIONS_KEY = "regions"
+BOOLEAN_FIELDS: dict[str, bool] = {"enabled": True, "waterproof": False, "carriable": True}
+"""Yes/no fields of a gear item and their defaults (missing in older documents)."""
 
 
 class ConfigError(ValueError):
@@ -165,9 +167,10 @@ def gear_item_from_dict(data: Mapping[str, Any]) -> GearItem:
         level = _level(precipitation_raw.get(klass.key, "none"), f"{where}.precipitation")
         if level > Level.NONE:
             precipitation[klass] = level
-    enabled = data.get("enabled", True)
-    if not isinstance(enabled, bool):
-        raise ConfigError("invalid_text", f"{where}.enabled: expected true or false")
+    flags = {key: data.get(key, default) for key, default in BOOLEAN_FIELDS.items()}
+    for key, value in flags.items():
+        if not isinstance(value, bool):
+            raise ConfigError("invalid_text", f"{where}.{key}: expected true or false")
     return GearItem(
         id=item_id,
         name=_text(data.get("name"), f"{where}.name", required=True) or item_id,
@@ -180,7 +183,7 @@ def gear_item_from_dict(data: Mapping[str, Any]) -> GearItem:
         precipitation=precipitation,
         wet_road=_level(data.get("wet_road", "none"), f"{where}.wet_road"),
         note=_text(data.get("note"), f"{where}.note", required=False, limit=MAX_NOTE),
-        enabled=enabled,
+        **flags,
     )
 
 
@@ -199,6 +202,8 @@ def gear_item_to_dict(item: GearItem) -> dict[str, Any]:
         "wet_road": item.wet_road.key,
         "note": item.note,
         "enabled": item.enabled,
+        "waterproof": item.waterproof,
+        "carriable": item.carriable,
     }
 
 

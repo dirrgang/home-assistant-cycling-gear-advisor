@@ -6,8 +6,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
-from .const import CONFIG_VERSION, DOMAIN, LOGGER, PLATFORMS, STORAGE_VERSION
+from .const import CONFIG_VERSION, DOMAIN, LOGGER, PLATFORMS, STORAGE_VERSION, SUBENTRY_GEAR
 from .coordinator import AdvisorConfigEntry, AdvisorCoordinator, source_issue_id, storage_key
+from .engine.config import BOOLEAN_FIELDS
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AdvisorConfigEntry) -> bool:
@@ -46,6 +47,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: AdvisorConfigEntry) ->
     Version history:
         1.1  initial schema (data: weather sources; options: schedule and rule
              sections; subentries: gear items, see docs/configuration.md)
+        1.2  gear items: ``waterproof`` (default false) and ``carriable``
+             (default true)
     """
     if entry.version > CONFIG_VERSION:
         LOGGER.error(
@@ -56,6 +59,12 @@ async def async_migrate_entry(hass: HomeAssistant, entry: AdvisorConfigEntry) ->
             entry.title,
         )
         return False
-    # No migrations exist yet; future steps go here, e.g.
-    # if entry.version == 1 and entry.minor_version < 2: ...
+    if entry.version == 1 and entry.minor_version < 2:
+        for subentry in entry.subentries.values():
+            if subentry.subentry_type == SUBENTRY_GEAR:
+                hass.config_entries.async_update_subentry(
+                    entry, subentry, data={**BOOLEAN_FIELDS, **subentry.data}
+                )
+        hass.config_entries.async_update_entry(entry, minor_version=2)
+        LOGGER.debug("Migrated %s to configuration version 1.2", entry.title)
     return True
