@@ -416,6 +416,33 @@ async def test_migration_current_version(hass: HomeAssistant, weather: FakeWeath
     assert entry.state is ConfigEntryState.LOADED
 
 
+async def test_migration_adds_gear_flags(hass: HomeAssistant, weather: FakeWeather) -> None:
+    """1.1 → 1.2: gear items get ``waterproof`` and ``carriable`` with their defaults."""
+    subentries = gear_subentries()
+    for subentry in subentries:
+        data = dict(subentry["data"])
+        del data["waterproof"], data["carriable"]
+        subentry["data"] = data
+    subentries[0]["data"] = {**subentries[0]["data"], "waterproof": True}
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Commute",
+        data={CONF_WEATHER_ENTITY: WEATHER_ID},
+        options=entry_options(),
+        subentries_data=subentries,
+        version=1,
+        minor_version=1,
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.LOADED
+    assert (entry.version, entry.minor_version) == (1, 2)
+    stored = sorted(entry.subentries.values(), key=lambda s: s.unique_id or "")
+    flags = {s.unique_id: (s.data["waterproof"], s.data["carriable"]) for s in stored}
+    assert flags.pop(subentries[0]["unique_id"]) == (True, True)
+    assert set(flags.values()) == {(False, True)}
+
+
 async def test_invalid_stored_configuration(hass: HomeAssistant, weather: FakeWeather) -> None:
     """Corrupt stored options are reported and retried instead of guessed."""
     entry = MockConfigEntry(
@@ -432,7 +459,7 @@ async def test_invalid_stored_configuration(hass: HomeAssistant, weather: FakeWe
 async def test_diagnostics(hass: HomeAssistant, loaded_entry: MockConfigEntry) -> None:
     """Diagnostics contain the configuration and the latest evaluation."""
     result = await async_get_config_entry_diagnostics(hass, loaded_entry)
-    assert result["entry"]["version"] == "1.1"
+    assert result["entry"]["version"] == "1.2"
     assert result["configuration"]["version"] == 1
     assert len(result["configuration"]["inventory"]) == 9
     assert result["departures"] == {"outbound": "08:00:00", "return": "17:00:00"}

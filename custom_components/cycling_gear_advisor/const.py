@@ -16,7 +16,7 @@ DEFAULT_NAME: Final = "Cycling Gear Advisor"
 # Config entry version: increase MINOR for compatible additions (with a step in
 # async_migrate_entry), the major version for breaking changes of stored data.
 CONFIG_VERSION: Final = 1
-CONFIG_MINOR_VERSION: Final = 1
+CONFIG_MINOR_VERSION: Final = 2
 UPDATE_INTERVAL: Final = timedelta(minutes=15)
 # Shorter interval while the weather entity has no forecast yet (e.g. right after start).
 FORECAST_RETRY_INTERVAL: Final = timedelta(minutes=2)

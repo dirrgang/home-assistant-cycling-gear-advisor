@@ -36,8 +36,13 @@ depend on Home Assistant.
      *recommended*;
    - precipitation *unknown*: *optional* for items recommended at light rain;
    - wet road (estimate, no rain expected): the item's wet-road level.
+   - outbound ride, item not *carriable*: the item's level on the paired return ride,
+     if that ride has a usable status (the item is worn for both rides).
 5. **Alternatives**: per group, only the warmest *recommended* item stays recommended;
    the others become optional ("warmer/lighter alternative to …").
+   **Waterproof**: if a *waterproof* item is recommended, the other items of its body
+   region lose their precipitation and wet-road reasons; an item whose level drops is
+   named in the waterproof item's reason.
 6. **Hints** (see [entities](entities.md#hint-ids)).
 7. **Status**: `no_forecast` for a future ride without any forecast slot,
    `no_data` without any temperature, `uncertain` if any problem was found or the window
@@ -56,6 +61,10 @@ return time is not after the departure). If both rides have a usable status:
 
 Otherwise the outbound ride gets the hint `return_pending`.
 
+Items that are not carriable are never carried (they were already chosen for the way
+out). If a waterproof item is worn on the way out, other items of its body region are
+not carried for precipitation or a wet road.
+
 ## Limitations
 
 - One weather source, hourly resolution: short showers are smoothed; forecast gusts
@@ -64,7 +73,8 @@ Otherwise the outbound ride gets the hint `return_pending`.
 - Commute days do not know holidays or vacations.
 - Wet roads and ice are estimates without road sensors; before the first observed
   precipitation after setup only the forecast counts.
-- Waterproofness of gloves is unknown; only a hint.
+- Waterproofness is only known if an item is marked *waterproof*; otherwise wet gloves
+  are only a hint.
 - Thresholds and attribute values are metric (°C, km/h, mm/h) regardless of the Home
   Assistant unit system; the weather entity's units are converted on input and texts
   are shown in the unit system. With US customary units Home Assistant rounds forecast
