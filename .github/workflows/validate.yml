@@ -30,21 +30,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # The HACS action can only validate public repositories.
-      - name: Check repository visibility
-        id: visibility
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-        run: echo "private=$(gh api "repos/$REPOSITORY" --jq .private)" >> "$GITHUB_OUTPUT"
-      - name: Skip notice
-        if: steps.visibility.outputs.private != 'false'
-        run: echo "::notice::HACS validation skipped while the repository is private."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.visibility.outputs.private == 'false'
         with:
           persist-credentials: false
       - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
-        if: steps.visibility.outputs.private == 'false'
         with:
           category: integration
