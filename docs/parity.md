@@ -46,6 +46,7 @@ Each is covered by a test in `tests/engine/test_edge_cases.py` unless noted.
 | Wet-road level per item (was: shoe covers only). | Generalization; identical for the reference inventory. |
 | Ice hints say "estimate"; the ventilation hint names the items. | Requirement to mark estimates; generic inventory. |
 | Beaufort is converted (HA's formula) instead of being an unknown unit. | Home Assistant allows Beaufort for weather entities. |
+| Forecast values are read in the units the weather entity converts them to when requested (its own unit choice, else the unit system), not in the units of its state. | After a change of the unit system the state keeps the old units until the weather integration writes it again; reading °F as °C gave wrong recommendations (`test_forecast_units_differ_from_state_units`, `test_unit_system_change_before_weather_update`). |
 | Unknown precipitation-type values are reported as a problem (`unknown_precipitation_type`) instead of being ignored silently. | Unknown data must not look like "dry". |
 | Gusts fall back to the weather entity's `wind_gust_speed` when no gust sensor is configured or it is unavailable. | Tomorrow.io is no longer required. |
 | Booleans are not accepted as numbers. | Input hardening (HA's `is_number` accepts `true` as 1). |

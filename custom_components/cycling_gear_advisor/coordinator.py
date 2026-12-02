@@ -15,22 +15,27 @@ A weather entity that is missing or provides no hourly forecast for longer than
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, time
 from typing import Any
 
 from homeassistant.components.weather.const import (
-    DOMAIN as WEATHER_DOMAIN,
+    ATTR_WEATHER_PRECIPITATION_UNIT,
+    ATTR_WEATHER_TEMPERATURE_UNIT,
+    ATTR_WEATHER_WIND_SPEED_UNIT,
+    SERVICE_GET_FORECASTS,
+    VALID_UNITS,
 )
 from homeassistant.components.weather.const import (
-    SERVICE_GET_FORECASTS,
+    DOMAIN as WEATHER_DOMAIN,
 )
 from homeassistant.config_entries import (
     SIGNAL_CONFIG_ENTRY_CHANGED,
     ConfigEntry,
     ConfigEntryChange,
 )
-from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, UnitOfSpeed
 from homeassistant.core import (
     CALLBACK_TYPE,
     CoreState,
@@ -40,6 +45,7 @@ from homeassistant.core import (
     callback,
 )
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import (
@@ -273,6 +279,33 @@ class AdvisorCoordinator(DataUpdateCoordinator[AdvisorData]):
         forecast = result.get("forecast") if isinstance(result, dict) else None
         return list(forecast) if isinstance(forecast, list) else None
 
+    @callback
+    def _forecast_units(self, entity_id: str) -> dict[str, str]:
+        """Units the weather entity converts its forecast to when it is requested.
+
+        Same rule as ``WeatherEntity``: a unit chosen for the entity, else the default
+        of the unit system. The state may still carry older units until the weather
+        integration writes it again (e.g. right after a change of the unit system).
+        """
+        system = self.hass.config.units
+        units = {
+            ATTR_WEATHER_TEMPERATURE_UNIT: system.temperature_unit,
+            ATTR_WEATHER_WIND_SPEED_UNIT: (
+                UnitOfSpeed.MILES_PER_HOUR
+                if system is US_CUSTOMARY_SYSTEM
+                else UnitOfSpeed.KILOMETERS_PER_HOUR
+            ),
+            ATTR_WEATHER_PRECIPITATION_UNIT: system.accumulated_precipitation_unit,
+        }
+        entry = er.async_get(self.hass).async_get(entity_id)
+        options: Mapping[str, Any] = (
+            entry.options.get(WEATHER_DOMAIN, {}) if entry is not None else {}
+        )
+        for key in units:
+            if (unit := options.get(key)) and unit in VALID_UNITS[key]:
+                units[key] = unit
+        return {key: str(unit) for key, unit in units.items()}
+
     async def _async_raw_weather(self, now: datetime) -> RawWeather:
         data = self.config_entry.data
         weather_id: str = data[CONF_WEATHER_ENTITY]
@@ -294,6 +327,7 @@ class AdvisorCoordinator(DataUpdateCoordinator[AdvisorData]):
             reported_at=weather.last_reported if weather else None,
             attributes=dict(weather.attributes) if weather else {},
             forecast=forecast,
+            forecast_units=self._forecast_units(weather_id) if forecast is not None else None,
             gust_value=gust_value,
             gust_unit=gust_unit,
             precipitation_type=precipitation_type,
