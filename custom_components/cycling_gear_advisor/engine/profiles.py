@@ -36,12 +36,6 @@ _NAMES: dict[str, tuple[str, str, str, str]] = {
     "rain_trousers": ("Rain trousers", "Rain trousers", "Regenhose", "Regenhose"),
     "shoe_covers": ("Shoe covers", "Shoe covers", "Schuhüberzieher", "Schuhüberzieher"),
 }
-_NOTES: dict[str, tuple[str, str]] = {
-    "balaclava": (
-        "Glasses may fog up – direct your breath downwards",
-        "Brille kann beschlagen – Atemluft nach unten lenken",
-    ),
-}
 
 
 def _item(
@@ -58,7 +52,6 @@ def _item(
 ) -> GearItem:
     en_name, en_short, de_name, de_short = _NAMES[item_id]
     german = language == "de"
-    note = _NOTES.get(item_id)
     return GearItem(
         id=item_id,
         name=de_name if german else en_name,
@@ -70,7 +63,6 @@ def _item(
         temperature_zones=zones,
         precipitation=precipitation or {},
         wet_road=wet_road,
-        note=(note[1] if german else note[0]) if note else None,
     )
 
 

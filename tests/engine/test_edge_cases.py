@@ -352,10 +352,23 @@ class TestRenderingAndEvaluation:
             outbound["reasons"]["rain_jacket"]["text"] == "3 °C; Light rain expected (1 mm/h, 70%)"
         )
         hints = {h["id"]: h["text"] for h in outbound["hints"]}
-        assert hints["item_note"].startswith("Balaclava: Glasses may fog up")
+        assert "item_note" not in hints  # the commuter profile has no item notes
         cold = Scenario(temp=1, language="en").set(0, 23, temp=1, mm=1, prob=70)
         hints = {h["id"]: h["text"] for h in cold.result()["outbound"]["hints"]}
         assert hints["ice_likely"].startswith("Increased risk of ice (estimate): 1 °C")
+
+    def test_item_note_of_a_user_item(self) -> None:
+        """A note set on an item is shown as a comfort hint while it is recommended."""
+        scenario = Scenario(temp=3, language="en")
+        scenario.inventory = tuple(
+            replace(item, note="Batteries charged?") if item.id == "balaclava" else item
+            for item in scenario.inventory
+        )
+        hints = scenario.result()["outbound"]["hints"]
+        note = next(h for h in hints if h["id"] == "item_note")
+        assert note["category"] == "comfort"
+        assert note["item"] == "balaclava"
+        assert note["text"] == "Balaclava: Batteries charged?"
 
     def test_us_customary_texts(self) -> None:
         """Texts follow the unit system; decisions and attributes stay metric."""

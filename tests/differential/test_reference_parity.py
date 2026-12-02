@@ -66,6 +66,8 @@ CLASSES = {
     "stark": "heavy",
     None: None,
 }
+# The reference's glasses hint for the balaclava is dropped (docs/parity.md).
+DROPPED_HINTS = {"brille"}
 HINTS = {
     "schnee_eis": "snow_ice",
     "glaette_erhoeht": "ice_likely",
@@ -75,7 +77,6 @@ HINTS = {
     "sturmboeen": "strong_wind",
     "lueftung": "ventilation",
     "spritzwasser": "spray",
-    "brille": "item_note",
     "kalte_finger": "cold_hands",
     "handschuhe_naesse": "wet_gloves",
     "rueckfahrt_offen": "return_pending",
@@ -317,6 +318,7 @@ def _normalize_reference(ride: str, r: dict[str, Any]) -> dict[str, Any]:
                 h["kategorie"].replace("sicherheit", "safety").replace("komfort", "comfort"),
             )
             for h in r["hinweise"]
+            if h["id"] not in DROPPED_HINTS
         ],
         "problems": [(PROBLEMS[p["id"]], p["text"]) for p in r["daten"]["probleme"]],
         "forecast_hours": r["daten"]["stunden"],

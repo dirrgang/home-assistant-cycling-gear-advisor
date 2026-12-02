@@ -331,7 +331,10 @@ class Smoke:
         html = reply.get("event", {}).get("result", "")
         self.check(
             "dashboard card renders in strict mode",
-            html.count("<details") == 3 and "None" not in html and "not available" not in html,
+            "<h1>" in html
+            and html.count("<summary><b>") == 2
+            and "None" not in html
+            and "not available" not in html,
             reply,
         )
         return entry_id

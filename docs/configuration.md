@@ -51,7 +51,7 @@ Each item is a subentry with these fields (stored with the keys in brackets):
 | Name (`name`), short name (`short_name`), icon (`icon`) | Display only. The id (`id`) is derived from the name when the item is created and never changes. *Rename* in the item's ⋮ menu changes the name as well (up to 100 characters); the short name stays. |
 | Body region (`region`) | `hands`, `head_neck`, `torso`, `legs`, `feet`, `other`. Display order, wind correction and hand-related hints use it. |
 | Enabled (`enabled`) | Disabled items are ignored without losing their rules. |
-| Note (`note`) | Optional comfort hint shown while the item is recommended (e.g. "glasses may fog up"). |
+| Note (`note`) | Optional comfort hint shown while the item is recommended (e.g. "charge the batteries"). |
 | Temperature zones (`temperature`) | List of `{level, above, up_to}` (°C); the form lists each zone with level and bounds, e.g. *Recommended · above 0 °C · up to 5 °C*. A zone applies when `above < T ≤ up_to`; an empty bound is open. On a shared boundary the colder zone wins. Overlapping zones: the stronger level wins. |
 | Precipitation levels (`precipitation`) | Level per class `drizzle`, `light`, `moderate`, `heavy`. |
 | Wet road (`wet_road`) | Level when the road is estimated to be wet but no rain is expected (e.g. shoe covers). |
@@ -77,8 +77,7 @@ recommendation.
 | Rain trousers (`rain_trousers`) | – | – | – | – | optional | recommended | opt/rec/rec/rec | – |
 | Shoe covers (`shoe_covers`) | – | – | – | – | – | – | opt/rec/rec/rec | recommended |
 
-Ranges are `above < T ≤ up_to` (e.g. "5–10" is 5 < T ≤ 10). The balaclava carries the
-note "Glasses may fog up – direct your breath downwards".
+Ranges are `above < T ≤ up_to` (e.g. "5–10" is 5 < T ≤ 10). The profile sets no notes.
 
 ## Rule thresholds (options)
 

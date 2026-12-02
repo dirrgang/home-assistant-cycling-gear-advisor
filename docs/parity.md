@@ -42,7 +42,8 @@ Each is covered by a test in `tests/engine/test_edge_cases.py` unless noted.
 
 | Deviation | Reason |
 | --- | --- |
-| Item-specific hints are generalized: *ventilation* for rain gear worn for temperature while dry (was: rain jacket), *item note* (was: balaclava → glasses), *cold hands* for hand items with a warmer optional alternative (was: thick gloves + lobster), *wet gloves* for any recommended hand item. | Inventory is user-defined; for the reference inventory the triggers are identical (differential test). |
+| Item-specific hints are generalized: *ventilation* for rain gear worn for temperature while dry (was: rain jacket), *cold hands* for hand items with a warmer optional alternative (was: thick gloves + lobster), *wet gloves* for any recommended hand item. | Inventory is user-defined; for the reference inventory the triggers are identical (differential test). |
+| No glasses hint for the balaclava: neither the commuter profile nor the reference converter set an item note. Item notes remain available for own items (`item_note`). | Everyday knowledge for glasses wearers and hardly actionable; it only added noise (`test_comfort_hints_only_when_needed`, `test_item_note_of_a_user_item`). |
 | Wet-road level per item (was: shoe covers only). | Generalization; identical for the reference inventory. |
 | Ice hints say "estimate"; the ventilation hint names the items. | Requirement to mark estimates; generic inventory. |
 | Beaufort is converted (HA's formula) instead of being an unknown unit. | Home Assistant allows Beaufort for weather entities. |
@@ -71,9 +72,8 @@ has been changed there.
 3. Set the departure times from `input_datetime.fahrrad_hinfahrt` / `_rueckfahrt` on the
    new `time` entities.
 4. Run both implementations in parallel for a few days and compare the sensors.
-5. Replace the dashboard section with `examples/dashboard-section.yaml` (badges
-   `time.fahrrad_abfahrt_hinfahrt` / `_ruckfahrt`, German labels and `'decimal': ','`
-   in `L`) – then remove `packages/fahrrad_bekleidung.yaml`,
+5. Replace the dashboard section with `examples/dashboard-section.de.yaml` (badges
+   `time.fahrrad_abfahrt_hinfahrt` / `_ruckfahrt`) – then remove `packages/fahrrad_bekleidung.yaml`,
    `custom_templates/fahrrad_bekleidung.jinja`, reload, and delete the orphaned entities.
 
 | Reference | Integration (German entity ids for an entry named "Fahrrad") |
