@@ -18,7 +18,9 @@ Open work is tracked in GitHub issues with the labels from
 Work on a branch and open a pull request using the template. Pull requests are
 squash-merged and the PR title becomes the commit on `main`, so give it a
 [Conventional Commits](https://www.conventionalcommits.org/) title such as
-`fix(engine): …` or `feat(config-flow)!: …`.
+`fix(engine): …` or `feat(config-flow)!: …`. A pull request can be merged once it is
+up to date with `main` and the checks `test`, `hassfest`, `hacs` and
+`Validate PR title` pass.
 
 ## Tests
 

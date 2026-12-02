@@ -61,8 +61,9 @@ request.
 ## Branches and pull requests
 
 - Work on a branch `<agent>/<issue>-<topic>` (e.g. `claude/12-repair-issue`) and merge
-  by pull request; do not push to `main`. (Until the repository is public, no ruleset
-  enforces this – it is a rule nonetheless.)
+  by pull request; do not push to `main`. A ruleset enforces this: squash merge only,
+  required checks `test`, `hassfest`, `hacs` and `Validate PR title` on an up-to-date
+  branch, no force pushes or deletion of `main`.
 - PRs are squash-merged; the PR title becomes the commit and must follow Conventional
   Commits (`feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`,
   `style`, `revert`). Use the pull-request template.
