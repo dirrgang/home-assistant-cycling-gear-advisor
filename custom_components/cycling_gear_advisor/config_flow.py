@@ -251,6 +251,8 @@ def _gear_schema(levels: Mapping[str, str]) -> vol.Schema:
                 )
             ),
             vol.Required("enabled", default=True): BooleanSelector(),
+            vol.Required("waterproof", default=False): BooleanSelector(),
+            vol.Required("carriable", default=True): BooleanSelector(),
             vol.Optional("note"): TextSelector(),
             vol.Required(TEMPERATURE): section(
                 vol.Schema(
@@ -348,6 +350,8 @@ def form_to_item(
         "icon": form.get("icon"),
         "region": form.get("region"),
         "enabled": form.get("enabled", True),
+        "waterproof": form.get("waterproof", False),
+        "carriable": form.get("carriable", True),
         "note": form.get("note"),
         "temperature": [
             {**zone, "level": keys.get(zone.get("level"), zone.get("level"))}
@@ -372,6 +376,8 @@ def item_to_form(
         CONF_NAME: data.get("name"),
         "region": data.get("region"),
         "enabled": data.get("enabled", True),
+        "waterproof": data.get("waterproof", False),
+        "carriable": data.get("carriable", True),
         TEMPERATURE: {
             ZONES: [
                 {**zone, "level": labels.get(zone.get("level"), zone.get("level"))}

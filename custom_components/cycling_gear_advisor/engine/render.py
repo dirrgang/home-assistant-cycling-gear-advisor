@@ -86,6 +86,12 @@ class Renderer:
             return m.text("reason.precipitation_unknown")
         if reason.kind is ReasonKind.WET_ROAD:
             return m.text("reason.wet_road", time=_clock(reason.wet_until, self.tz))
+        if reason.kind is ReasonKind.RETURN_RIDE:
+            texts = dict.fromkeys(self.reason_text(r) for r in reason.return_reasons)
+            return m.text("reason.return_ride", reason=REASON_SEPARATOR.join(texts))
+        if reason.kind is ReasonKind.WATERPROOF:
+            labels = (self.items[i].label for i in reason.items if i in self.items)
+            return m.text("reason.waterproof", items=", ".join(labels))
         summary = reason.precipitation
         assert summary is not None
         klass = m.text(f"class.{summary.precipitation_class.key}")

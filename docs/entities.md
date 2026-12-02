@@ -35,7 +35,7 @@ and unit system (°F, mph, in/h with US customary units). Numeric values are alw
 | `carry`, `carry_optional` | list[str] | *Outbound only*: take along for the return ride of the same day. |
 | `return_ride` | `{start, end, status, temperature, precipitation}` | *Outbound only*: summary of that return ride. |
 | `gear` | `{id: {name, short_name, icon, region}}` | Display data of all ids listed above. |
-| `reasons` | `{id: {text, codes}}` | Why an item is recommended or optional. `codes` ⊆ `temperature`, `precipitation_expected`, `precipitation_possible`, `precipitation_unknown`, `wet_road`, `alternative_warmer`, `alternative_lighter`. |
+| `reasons` | `{id: {text, codes}}` | Why an item is recommended or optional. `codes` ⊆ `temperature`, `precipitation_expected`, `precipitation_possible`, `precipitation_unknown`, `wet_road`, `return_ride` (not carriable item worn for the return ride), `waterproof` (waterproof item that makes the listed items unnecessary), `alternative_warmer`, `alternative_lighter`. |
 | `carry_reasons` | `{id: {text, codes}}` | *Outbound only*: reasons from the return ride, plus `warmer_on_return` for a lighter variant of an item worn anyway. |
 | `hints` | list of `{id, category, estimated, item, text}` | `category` is `safety` or `comfort`; safety hints come first. `item` is set for item-related hints. |
 | `weather` | object | See below; empty for `no_time`. |
@@ -74,7 +74,7 @@ the database small; everything needed for calibration stays in the history.
 | comfort | `spray` | Road estimated wet without rain. Estimate. |
 | comfort | `item_note` | The note of a recommended item. |
 | comfort | `cold_hands` | Hand item recommended and a warmer alternative is optional. |
-| comfort | `wet_gloves` | Rain expected, cold enough, hand item recommended. |
+| comfort | `wet_gloves` | Rain expected, cold enough, hand item recommended and none of them waterproof. |
 | comfort | `return_pending` | *Outbound only*: the return ride cannot be assessed yet. |
 
 ### Problem ids

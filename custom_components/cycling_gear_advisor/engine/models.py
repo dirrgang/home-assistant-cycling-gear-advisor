@@ -155,6 +155,21 @@ class ReasonKind(StrEnum):
     PRECIPITATION_POSSIBLE = "precipitation_possible"
     PRECIPITATION_UNKNOWN = "precipitation_unknown"
     WET_ROAD = "wet_road"
+    RETURN_RIDE = "return_ride"
+    """Not carriable: worn on the outbound ride because the return ride needs it."""
+    WATERPROOF = "waterproof"
+    """Waterproof: other items of its body region are not needed for wet weather."""
+
+
+WET_REASONS: frozenset[ReasonKind] = frozenset(
+    {
+        ReasonKind.PRECIPITATION_EXPECTED,
+        ReasonKind.PRECIPITATION_POSSIBLE,
+        ReasonKind.PRECIPITATION_UNKNOWN,
+        ReasonKind.WET_ROAD,
+    }
+)
+"""Reasons that only protect against precipitation or a wet road."""
 
 
 # --------------------------------------------------------------------------
@@ -202,6 +217,10 @@ class GearItem:
     note: str | None = None
     """Comfort note shown while the item is recommended."""
     enabled: bool = True
+    waterproof: bool = False
+    """While recommended, other items of its region are not needed for wet weather."""
+    carriable: bool = True
+    """Can be taken along for the return ride; otherwise worn on both rides."""
 
     @property
     def label(self) -> str:
@@ -367,6 +386,10 @@ class Reason:
     effective_temperature: float | None = None
     precipitation: PrecipitationSummary | None = None
     wet_until: datetime | None = None
+    items: tuple[str, ...] = ()
+    """``WATERPROOF``: items made unnecessary by this waterproof item."""
+    return_reasons: tuple[Reason, ...] = ()
+    """``RETURN_RIDE``: the reasons of the return ride."""
 
 
 @dataclass(frozen=True, slots=True)

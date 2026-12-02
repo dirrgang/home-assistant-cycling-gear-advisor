@@ -62,6 +62,8 @@ class TestConfigValidation:
         assert item.short_name is None
         assert item.label == "Rain cape"
         assert item.enabled is True
+        assert item.waterproof is False
+        assert item.carriable is True
         assert item.warmth == 0
         assert gear_item_from_dict(gear_item_to_dict(item)) == item
 
@@ -77,6 +79,8 @@ class TestConfigValidation:
             ({"precipitation": {"hail": "recommended"}}, "invalid_level"),
             ({"precipitation": {"light": "always"}}, "invalid_level"),
             ({"enabled": "yes"}, "invalid_text"),
+            ({"waterproof": 1}, "invalid_text"),
+            ({"carriable": None}, "invalid_text"),
             ({"name": "  "}, "missing_name"),
             ({"name": 42}, "invalid_text"),
             ({"name": "x" * 101}, "text_too_long"),

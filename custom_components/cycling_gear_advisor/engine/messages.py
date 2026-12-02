@@ -35,6 +35,8 @@ EN: Final[dict[str, str]] = {
     "reason.alternative_lighter": "Lighter alternative to {item} ({reason})",
     "reason.carry": "Return ride: {reason}",
     "reason.carry_warmer": "Warmer return ride: {reason}",
+    "reason.return_ride": "Worn for the return ride: {reason}",
+    "reason.waterproof": "Waterproof – not needed: {items}",
     "hint.snow_ice": (
         "Snow, hail or freezing rain: slippery roads and longer braking distances"
         " – consider postponing the ride"
@@ -95,6 +97,8 @@ DE: Final[dict[str, str]] = {
     "reason.alternative_lighter": "Leichtere Alternative zu {item} ({reason})",
     "reason.carry": "Rückfahrt: {reason}",
     "reason.carry_warmer": "Rückfahrt wärmer: {reason}",
+    "reason.return_ride": "Für die Rückfahrt getragen: {reason}",
+    "reason.waterproof": "Wasserdicht – nicht nötig: {items}",
     "hint.snow_ice": (
         "Schnee, Hagel oder Eisregen: Glätte und längerer Bremsweg"
         " – Fahrt gegebenenfalls verschieben"
