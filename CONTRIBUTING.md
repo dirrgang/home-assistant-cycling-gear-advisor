@@ -30,7 +30,8 @@ squash-merged and the PR title becomes the commit on `main`, so give it a
   [docs/parity.md](docs/parity.md).
 
 The pinned test harness may lag behind the newest Home Assistant release; the version
-in `uv.lock` is the tested one.
+in `uv.lock` is the tested one. It can be older than the supported minimum (2026.11,
+`hacs.json`) – the smoke test covers the minimum version and newer ones.
 
 ### Smoke test
 

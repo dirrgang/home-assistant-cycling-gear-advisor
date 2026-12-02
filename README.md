@@ -35,7 +35,7 @@ jacket, overshoes come along when the road is still wet.
 
 ## Requirements
 
-- Home Assistant **2026.10** or newer.
+- Home Assistant **2026.11** or newer.
 - A weather entity that supports **hourly forecasts** (e.g. Met.no, Open-Meteo,
   Tomorrow.io, DWD, Pirate Weather). Optional: a wind-gust sensor and a
   precipitation-type sensor.
@@ -46,10 +46,10 @@ jacket, overshoes come along when the road is still wet.
 
 The integration is not in the default catalog yet.
 
-- **Home Assistant 2026.11+ (Marketplace):** open
+- **Marketplace:** open
   `https://my.home-assistant.io/redirect/marketplace_repository/?owner=dirrgang&repository=home-assistant-cycling-gear-advisor&category=integration`
   and confirm adding it as a custom repository (requires a GitHub connection).
-- **Older versions with HACS:** HACS → ⋮ → *Custom repositories* → add
+- **HACS:** HACS → ⋮ → *Custom repositories* → add
   `https://github.com/dirrgang/home-assistant-cycling-gear-advisor` with type
   *Integration*.
 

@@ -323,6 +323,8 @@ async def test_zone_levels_are_translated(
         zones_key = next(k for k in section_schema if k == "zones")
         selector = section_schema[zones_key].config
         assert selector["fields"]["level"]["selector"]["select"]["options"] == labels
+        # no label field: the list shows level and bounds ("… · above 0 °C · up to 5 °C")
+        assert "label_field" not in selector
         suggested = zones_key.description["suggested_value"]
         assert {zone["level"] for zone in suggested} <= set(labels)
         assert suggested[0]["level"] == labels[1]  # stored key "recommended"

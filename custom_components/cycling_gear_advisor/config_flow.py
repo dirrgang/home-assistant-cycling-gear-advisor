@@ -256,9 +256,10 @@ def _gear_schema(levels: Mapping[str, str]) -> vol.Schema:
                 vol.Schema(
                     {
                         vol.Optional(ZONES): ObjectSelector(
+                            # No label_field: the list shows level and bounds, the
+                            # bounds via their overview_label translations.
                             ObjectSelectorConfig(
                                 multiple=True,
-                                label_field="level",
                                 translation_key="temperature_zone",
                                 fields={
                                     "level": {"required": True, "selector": zone_level},

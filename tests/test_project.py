@@ -111,4 +111,7 @@ def test_manifest_and_hacs_metadata() -> None:
     for key in ("domain", "name", "codeowners", "documentation", "issue_tracker", "iot_class"):
         assert manifest[key], key
     assert hacs["name"] == manifest["name"]
+    minimum = ".".join(hacs["homeassistant"].split(".")[:2])
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"Home Assistant **{minimum}** or newer" in readme
     assert (INTEGRATION / "brand" / "icon.png").is_file()

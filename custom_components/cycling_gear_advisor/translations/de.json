@@ -315,9 +315,17 @@
     },
     "temperature_zone": {
       "fields": {
-        "level": "Stufe",
-        "above": "Über",
-        "up_to": "Bis"
+        "level": {
+          "name": "Stufe"
+        },
+        "above": {
+          "name": "Über",
+          "overview_label": "über {value}"
+        },
+        "up_to": {
+          "name": "Bis",
+          "overview_label": "bis {value}"
+        }
       }
     }
   },
