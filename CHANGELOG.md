@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/compare/v0.1.0...v0.1.1) (2026-12-02)
+
+
+### Documentation
+
+* rewrite the README for the public release ([#34](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/issues/34)) ([be9e411](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/commit/be9e41130185023c608625bd72de1cc0ba67cc86))
+
 ## 0.1.0 (2026-12-02)
 
 
