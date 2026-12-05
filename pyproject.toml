@@ -18,14 +18,15 @@ classifiers = [
 dev = [
   "pytest>=9.0.0",
   "pytest-cov>=6.0.0",
-  "pytest-homeassistant-custom-component>=0.13.375",
+  "pytest-homeassistant>=2026.11.3",
   "ruff>=0.17.0",
   "mypy>=1.18.0",
   "types-PyYAML>=6.0.12",
 ]
 
 [tool.pytest.ini_options]
-addopts = "-q"
+# Let Home Assistant install its httpx alias before respx is imported (pytest-homeassistant README).
+addopts = "-q -p no:respx"
 pythonpath = ["."]
 testpaths = ["tests"]
 asyncio_mode = "auto"

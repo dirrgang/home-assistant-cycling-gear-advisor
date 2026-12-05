@@ -15,7 +15,7 @@ updates:
     commit-message:
       prefix: chore
       include: scope
-    # One group: homeassistant and pytest-homeassistant-custom-component move together.
+    # One group: pytest-homeassistant pins homeassistant exactly; both move together.
     groups:
       python:
         patterns: ["*"]

@@ -108,8 +108,8 @@ No code was taken from these projects.
   via a link.
 - **Minimum version 2026.11** (since 2026-12-02, before the first release): the gear-item
   form uses the selector field translations with `overview_label` (new in 2026.11) to
-  list temperature zones with their bounds. The pytest harness may be older; the smoke
-  test runs against 2026.11.
+  list temperature zones with their bounds. The pytest harness (`pytest-homeassistant`)
+  runs on 2026.11 or newer; the smoke test runs against 2026.11.
 - **Open:** Inclusion in the default catalog requires a public repository, releases and
   a review by the catalog maintainers.
 
