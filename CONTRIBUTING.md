@@ -26,14 +26,16 @@ up to date with `main` and the checks `test`, `hassfest`, `hacs` and
 
 - `tests/engine/` – pure Python, synthetic scenarios (`tests/engine/scenario.py`).
 - `tests/integration/` – config entries, flows, entities and the dashboard example
-  against Home Assistant (`pytest-homeassistant-custom-component`) with a fake weather
-  entity and a frozen clock.
+  against Home Assistant (`pytest-homeassistant`, Home Assistant's own test package) with
+  a fake weather entity and a frozen clock.
 - `tests/differential/` – compares with the reference Jinja implementation; see
   [docs/parity.md](docs/parity.md).
 
-The pinned test harness may lag behind the newest Home Assistant release; the version
-in `uv.lock` is the tested one. It can be older than the supported minimum (2026.11,
-`hacs.json`) – the smoke test covers the minimum version and newer ones.
+`pytest-homeassistant` is released with every Home Assistant version and pins it
+exactly; the version in `uv.lock` is the tested one. Dependabot moves it forward after
+the 7-day cooldown, so it can briefly lag behind the newest release. Keep it at or above
+the supported minimum (2026.11, `hacs.json`); the smoke test covers the minimum version
+and newer ones.
 
 ### Smoke test
 

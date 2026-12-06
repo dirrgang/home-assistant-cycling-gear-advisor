@@ -21,7 +21,8 @@ The reference files are not part of this repository.
 ## Differential test
 
 `tests/differential/test_reference_parity.py` renders `fahrrad_auswertung` with Home
-Assistant's template engine (HA 2026.10.4 from the test harness) and compares, per
+Assistant's template engine (the HA version locked by the test harness in `uv.lock`;
+the last full run with the reference used 2026.10.4) and compares, per
 ride: status, state text, window, recommended/optional items, German reason texts,
 hint ids and categories, problem ids and texts, all weather values, the hourly trace,
 carry lists and texts, the return summary and the remembered precipitation. Inputs:
