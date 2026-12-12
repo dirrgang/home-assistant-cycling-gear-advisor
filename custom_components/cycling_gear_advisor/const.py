@@ -17,7 +17,9 @@ DEFAULT_NAME: Final = "Cycling Gear Advisor"
 # async_migrate_entry), the major version for breaking changes of stored data.
 CONFIG_VERSION: Final = 1
 CONFIG_MINOR_VERSION: Final = 2
-UPDATE_INTERVAL: Final = timedelta(minutes=15)
+# Regular refreshes run on the wall-clock quarter hours, like the reference's
+# `time_pattern` trigger with `minutes: /15`, so the "now" window moves with the clock.
+REFRESH_MINUTES: Final = (0, 15, 30, 45)
 # Shorter interval while the weather entity has no forecast yet (e.g. right after start).
 FORECAST_RETRY_INTERVAL: Final = timedelta(minutes=2)
 STORAGE_VERSION: Final = 1
