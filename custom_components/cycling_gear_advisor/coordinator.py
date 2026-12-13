@@ -1,13 +1,13 @@
 """Coordinator: collects weather data, runs the engine and renders the results.
 
 There is no polling of an external API. The coordinator re-evaluates
-* every 15 minutes (the "now" window moves, forecasts change),
+* at every quarter hour of the clock (the "now" window moves, forecasts change),
 * when the weather condition or the precipitation type changes state
   (attribute-only updates are ignored, as in the reference implementation),
 * when a ride ends (the next outbound/return ride becomes current),
 * when a departure time, the options or the gear inventory change,
 * once Home Assistant has started (weather integrations may load later),
-* every 2 minutes instead of 15 while the hourly forecast is still missing.
+* additionally every 2 minutes while the hourly forecast is still missing.
 
 A weather entity that is missing or provides no hourly forecast for longer than
 ``SOURCE_ISSUE_DELAY`` raises a repair issue; it is removed once the source works.
@@ -51,6 +51,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import (
     async_track_point_in_utc_time,
     async_track_state_change_event,
+    async_track_time_change,
 )
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
@@ -71,9 +72,9 @@ from .const import (
     ISSUE_NO_HOURLY_FORECAST,
     ISSUE_WEATHER_MISSING,
     LOGGER,
+    REFRESH_MINUTES,
     SOURCE_ISSUE_DELAY,
     STORAGE_VERSION,
-    UPDATE_INTERVAL,
 )
 from .engine.config import ConfigError, parse_time, schedule_from
 from .engine.messages import UnitSystem
@@ -123,7 +124,9 @@ class AdvisorCoordinator(DataUpdateCoordinator[AdvisorData]):
             LOGGER,
             config_entry=entry,
             name=f"{DOMAIN} {entry.title}",
-            update_interval=UPDATE_INTERVAL,
+            # Regular refreshes follow the clock (async_start_listeners); the interval
+            # is only used while the hourly forecast is missing.
+            update_interval=None,
         )
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, storage_key(entry.entry_id)
@@ -171,6 +174,11 @@ class AdvisorCoordinator(DataUpdateCoordinator[AdvisorData]):
                 self.hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._async_entry_changed
             )
         )
+        entry.async_on_unload(
+            async_track_time_change(
+                self.hass, self._async_quarter_hour, minute=REFRESH_MINUTES, second=0
+            )
+        )
         entry.async_on_unload(self._cancel_boundary)
         if self.hass.state is not CoreState.running:
             entry.async_on_unload(async_at_started(self.hass, self._async_started))
@@ -178,6 +186,10 @@ class AdvisorCoordinator(DataUpdateCoordinator[AdvisorData]):
     async def _async_started(self, _hass: HomeAssistant) -> None:
         """Re-evaluate once all integrations have loaded after a restart."""
         await self.async_request_refresh()
+
+    @callback
+    def _async_quarter_hour(self, _now: datetime) -> None:
+        self.hass.async_create_task(self.async_request_refresh(), eager_start=True)
 
     @callback
     def _async_source_changed(self, event: Event[EventStateChangedData]) -> None:
@@ -384,7 +396,7 @@ class AdvisorCoordinator(DataUpdateCoordinator[AdvisorData]):
         self._async_update_source_issue(raw)
         weather = normalize(raw, config.rules)
         evaluation = evaluate(config, schedule, weather)
-        self.update_interval = UPDATE_INTERVAL if weather.hours else FORECAST_RETRY_INTERVAL
+        self.update_interval = None if weather.hours else FORECAST_RETRY_INTERVAL
         if evaluation.last_precipitation != self.last_precipitation:
             self.last_precipitation = evaluation.last_precipitation
             self._async_save()

@@ -85,9 +85,10 @@ the database small; everything needed for calibration stays in the history.
 
 ## Updates
 
-Recommendations are recalculated every 15 minutes (every 2 minutes while the weather
-entity provides no forecast yet), when the weather condition or the precipitation type
-changes state (attribute-only updates wait for the next interval), right after a ride
+Recommendations are recalculated at every quarter hour of the clock (:00, :15, :30,
+:45; additionally every 2 minutes while the weather entity provides no forecast yet),
+when the weather condition or the precipitation type changes state (attribute-only
+updates wait for the next quarter hour), right after a ride
 ends, once Home Assistant has finished starting, and when departure times, options or
 gear items change.
 Only the hourly forecast of the weather integration is used; it is requested via

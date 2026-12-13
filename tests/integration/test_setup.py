@@ -136,6 +136,27 @@ async def test_time_interval_update(
     assert attrs(hass, NOW)["window"]["start"] == "2026-12-01T06:45:00+01:00"
 
 
+async def test_refresh_on_the_quarter_hours_of_the_clock(
+    hass: HomeAssistant,
+    weather: FakeWeather,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Regular refreshes follow the clock like the reference, not the setup time.
+
+    Set up at 06:38: the next refresh is at 06:45, not 15 minutes after setup.
+    """
+    freezer.move_to(START + timedelta(minutes=8))
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert attrs(hass, NOW)["window"]["start"] == "2026-12-01T06:38:00+01:00"
+    for minutes, expected in ((6.9, "06:38"), (0.1, "06:45"), (14.9, "06:45"), (0.1, "07:00")):
+        freezer.tick(timedelta(minutes=minutes))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        assert attrs(hass, NOW)["window"]["start"] == f"2026-12-01T{expected}:00+01:00"
+
+
 async def test_ride_end_switches_to_next_ride(
     hass: HomeAssistant,
     weather: FakeWeather,
@@ -472,7 +493,7 @@ async def test_forecast_retry_interval(
     config_entry: MockConfigEntry,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """While the forecast is missing, re-evaluate every 2 minutes instead of 15."""
+    """While the forecast is missing, re-evaluate every 2 minutes as well."""
     hours, weather.hours = weather.hours, []
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
@@ -483,7 +504,7 @@ async def test_forecast_retry_interval(
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     assert attrs(hass, OUTBOUND)["status"] == "ok"
-    assert config_entry.runtime_data.update_interval == timedelta(minutes=15)
+    assert config_entry.runtime_data.update_interval is None  # quarter hours only
 
 
 async def test_refresh_after_home_assistant_started(

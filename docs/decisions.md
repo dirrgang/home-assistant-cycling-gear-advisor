@@ -57,6 +57,9 @@ No code was taken from these projects.
   the corresponding reconfigure warning into an error in 2026.12.
 - **Consequences:** Gear and option changes apply within the debouncer cooldown
   (≤ 10 s); reconfiguring the weather sources reloads the entry.
+- **Note (2026-12-12):** The regular refresh runs at the quarter hours of the clock
+  instead of 15 minutes after the previous refresh, as in the reference; otherwise the
+  "now" window still contained the past hour for up to 15 minutes after a full hour.
 
 ## ADR-005 · Hourly forecast via `weather.get_forecasts`, no daily fallback
 
