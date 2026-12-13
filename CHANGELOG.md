@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.2](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/compare/v0.1.1...v0.1.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* refresh on the quarter hours of the clock like the reference ([#42](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/issues/42)) ([51986f3](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/commit/51986f35c3eb781589cfebe42bf64dd21d85a447))
+
+
+### Documentation
+
+* record decisions as dated files instead of sequential ADR ids ([#41](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/issues/41)) ([68144c5](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/commit/68144c5141e779df26883d7de06352fb1a3d8bbd))
+
 ## [0.1.1](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/compare/v0.1.0...v0.1.1) (2026-12-02)
 
 
