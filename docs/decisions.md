@@ -1,5 +1,10 @@
 # Architecture decisions
 
+> **Frozen at ADR-012.** New decisions are separate files in
+> [`decisions/`](decisions/README.md); see
+> [2026-12-12-dated-decision-records](decisions/2026-12-12-dated-decision-records.md).
+> The records below stay unchanged and keep their ids.
+
 Short records of decisions that shape the code. Newest last; superseded decisions
 stay with a note.
 

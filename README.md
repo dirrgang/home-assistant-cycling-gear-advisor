@@ -204,7 +204,8 @@ Yes. Texts follow your Home Assistant unit system. The thresholds you set are me
 - **How does it work?** See the
   [recommendation logic and limitations](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/docs/recommendation-logic.md),
   the [configuration reference](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/docs/configuration.md)
-  and the [design decisions](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/docs/decisions.md).
+  and the design decisions ([ADR-001 … ADR-012](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/docs/decisions.md),
+  [later records](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/tree/main/docs/decisions)).
 - **What's new?** See the
   [changelog](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/blob/main/CHANGELOG.md)
   and the [releases](https://github.com/dirrgang/home-assistant-cycling-gear-advisor/releases).
