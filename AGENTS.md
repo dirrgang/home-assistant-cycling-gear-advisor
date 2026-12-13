@@ -80,7 +80,9 @@ request.
 - New user-facing texts: `translations/en.json` and `de.json` (fixed strings) or
   `engine/messages.py` (runtime texts) – always both languages.
 - Do not use config entry update listeners (see ADR-004).
-- Canonical documentation: user docs in `docs/`, decisions in `docs/decisions.md`.
+- Canonical documentation: user docs in `docs/`; new decisions as one dated file each in
+  `docs/decisions/` ([format](docs/decisions/README.md)). `docs/decisions.md` is frozen at
+  ADR-012; references to its ids stay valid.
 - Tests must not use the network, a real Home Assistant instance or personal data.
   Never commit private configuration, locations, entity ids of real installations,
   tokens or weather histories.
